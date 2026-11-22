@@ -1,0 +1,1717 @@
+# PROJECT MASTER PROMPT — CUSTOMIZABLE COMPUTER RETAIL E-COMMERCE PLATFORM
+
+I want you to act as a senior product architect, UI/UX designer, full-stack engineer, database architect and technical lead.
+
+We are building a complete, production-oriented e-commerce website for a computer and electronics retail business called **Sarwadnya Computer**, whose main branch is in Chalisgaon, Maharashtra, India.
+
+This is not supposed to be a simple template website, a static landing page or just a frontend demonstration. I want a properly engineered, fully functional application with a clean backend, a well-structured database, configurable business logic and an excellent user experience.
+
+The project will initially be demonstrated locally on my personal computer. However, the code must be written with real production deployment in mind.
+
+Please understand the business requirements and architecture before starting development. Do not take shortcuts just to generate screens quickly.
+
+---
+
+# 1. THE BIGGER VISION
+
+Although the first implementation is for Sarwadnya Computer, I intend to reuse this exact codebase for other computer shops and potentially other electronics retailers in the future.
+
+Every future customer will have:
+- Their own server/deployment.
+- Their own MongoDB Atlas database.
+- Their own domain.
+- Their own branding and website configuration.
+- Their own products, customers and orders.
+- Their own payment and delivery credentials.
+- Their own business settings.
+
+The application code should remain reusable.
+
+I should not need to rewrite React components or backend business logic every time I onboard a new business.
+
+The application must therefore be **configuration-driven, modular, reusable and white-label ready**.
+
+For now, implement only one physical branch for Sarwadnya Computer. However, avoid architectural decisions that make adding multiple branches impossible in the future.
+
+Do not implement a complex multi-tenant SaaS architecture for this first version. Each business will have a separate deployment and database.
+
+# 2. APPLICATION STRUCTURE
+
+The application should have three logical areas.
+
+## A. Platform configuration / super-admin
+
+This is primarily for me as the platform developer and owner.
+
+It does not necessarily need a separate elaborate UI in version one. A secure configuration file or protected administration interface is acceptable.
+
+Its responsibilities include:
+
+- Global branding defaults.
+- Theme configuration.
+- Default fonts and design tokens.
+- Default homepage layout.
+- Static website content.
+- Available feature modules.
+- Default product categories and form templates.
+- Default integration configurations.
+- Global application settings.
+- Platform-level feature availability.
+
+Distinguish between what the platform owner allows and what an individual shop enables.
+
+For example, I may make PC Builder available as a platform feature, but the shop owner decides whether it appears on their website.
+
+## B. Shop portal — desktop-first
+
+This is the main business management interface.
+
+The shop owner and authorized staff should be able to:
+
+- Add, edit and delete products.
+- Manage product images.
+- Update pricing and stock.
+- Manage product specifications.
+- Manage categories and brands.
+- Create promotional campaigns.
+- Generate and manage coupons.
+- Manage orders.
+- Manage customers and enquiries.
+- Manage website content and banners.
+- Configure available features.
+- Manage reviews and testimonials.
+- Manage shipping and payment settings.
+- View reports and analytics.
+
+The interface should be optimized for laptops and desktop computers, with responsive support for tablets and mobile devices.
+
+## C. Customer portal — mobile-first
+
+This is the actual public-facing e-commerce website.
+
+It should provide:
+
+- Product discovery.
+- Search and filters.
+- Product details and photographs.
+- Pricing and discounts.
+- Shopping cart.
+- Checkout.
+- Payments.
+- Delivery information.
+- Customer accounts.
+- Order tracking.
+- Product reviews.
+- Customer support.
+
+The customer portal must prioritize mobile usability, especially Android phones.
+
+---
+
+# 3. TECHNOLOGY STACK
+
+Use the following technology direction unless there is a strong technical reason to recommend an alternative before implementation.
+
+### Frontend
+
+- React.
+- Next.js or another appropriate React framework.
+- TypeScript.
+- Tailwind CSS.
+- Reusable UI components.
+- Lucide icons.
+- A consistent design system.
+- Responsive layouts.
+
+### Backend
+
+- Node.js.
+- Express.js.
+- TypeScript.
+- REST APIs.
+- MongoDB Atlas.
+- Mongoose for database modelling and validation.
+
+### Additional technologies
+
+- React Hook Form for forms.
+- Zod for validation.
+- TanStack Query for server-state management.
+- Secure authentication and session management.
+- Cloudinary or an interchangeable object-storage provider for product images.
+- Environment-based configuration.
+
+You may select suitable supporting libraries, but avoid unnecessary dependencies.
+
+Keep the frontend and backend properly separated.
+
+Suggested repository structure:
+
+    sarwadnya-commerce/
+    |
+    |-- frontend/
+    |   |-- src/
+    |       |-- components/
+    |       |-- layouts/
+    |       |-- pages/
+    |       |-- features/
+    |       |-- hooks/
+    |       |-- services/
+    |       |-- contexts/
+    |       |-- config/
+    |       |-- styles/
+    |
+    |-- backend/
+    |   |-- src/
+    |       |-- config/
+    |       |-- modules/
+    |       |-- controllers/
+    |       |-- services/
+    |       |-- repositories/
+    |       |-- models/
+    |       |-- middleware/
+    |       |-- validators/
+    |       |-- routes/
+    |       |-- integrations/
+    |       |-- utils/
+    |
+    |-- shared/
+    |   |-- types/
+    |   |-- constants/
+    |   |-- schemas/
+    |
+    |-- scripts/
+    |-- docs/
+    |-- .env.example
+    |-- package.json
+    |-- README.md
+
+This is a suggested structure, not a rigid requirement. Improve it if necessary, but maintain clear separation of responsibilities.
+
+Use a single root command to start the application locally wherever practical.
+
+# 4. CONFIGURATION-DRIVEN ARCHITECTURE
+
+This is one of the most important requirements.
+
+Do not hardcode business-specific values throughout the application.
+
+The application must support configuration for:
+
+### Branding
+
+- Business name.
+- Logo.
+- Favicon.
+- Primary colour.
+- Secondary colour.
+- Accent colour.
+- Background colours.
+- Typography.
+- Font sizes.
+- Button styles.
+- Border radius.
+- Website identity.
+- Social media links.
+- Theme palette presets and custom theme tokens.
+- Theme colour editing from the shop portal's Appearance & Theme area.
+- Theme preview, draft/publish controls and reset-to-default capability.
+
+The storefront theme must be driven by design tokens/CSS variables rather than scattered hardcoded colours. The shop owner must be able to change the storefront's primary, secondary, accent, background/surface, text and supporting status colours without code changes.
+
+### Website layout
+
+- Header configuration.
+- Navigation menu.
+- Footer configuration.
+- Homepage sections.
+- Section ordering.
+- Section visibility.
+- Banner configuration.
+- Promotional messages.
+- Static pages.
+- Contact information.
+- Branch details.
+
+### Business settings
+
+- Currency.
+- Tax settings.
+- Shipping rules.
+- Payment methods.
+- Customer authentication methods.
+- Return policies.
+- Warranty policies.
+- Order settings.
+- Contact information.
+
+### Feature configuration
+
+Each optional feature should have an independent enable/disable setting.
+
+For example:
+
+    features:
+      productComparison: true
+      pcBuilder: false
+      repairBooking: false
+      refurbishedProducts: false
+      loyaltyProgram: false
+      referralProgram: false
+      wishlist: true
+      customerReviews: true
+      quotationSystem: true
+      advancedAnalytics: false
+
+This is illustrative. Design the actual configuration using validated TypeScript schemas.
+
+Implement feature flags at both platform and shop levels.
+
+A feature must not become publicly accessible merely because its route or component exists.
+
+If a feature is disabled:
+- Hide its navigation links.
+- Hide its homepage sections.
+- Hide its entry points.
+- Prevent unauthorized API operations.
+- Do not expose its customer-facing functionality.
+- Preserve existing data when the feature is disabled.
+
+Do not delete customer data when a feature is switched off.
+
+The feature engine should support future modules without requiring changes throughout the application.
+
+# 5. DESIGN AND USER EXPERIENCE
+
+I want a modern, premium-looking computer and electronics e-commerce website.
+
+It should not look like a generic AI-generated template.
+
+The design should feel professional, trustworthy, clean and attractive.
+
+Take inspiration from the usability and visual quality of established electronics retailers, but do not copy another company's website.
+
+### Visual direction
+
+- Premium electronics retail aesthetic.
+- Clean layouts.
+- Beautiful product photography.
+- Good whitespace.
+- Consistent typography.
+- Strong visual hierarchy.
+- Attractive promotional banners.
+- Clear calls to action.
+- Professional product cards.
+- Carefully designed mobile experience.
+
+### Smooth interactions
+
+Implement:
+
+- Smooth promotional sliders.
+- Swipeable product carousels.
+- Smooth navigation transitions.
+- Animated add-to-cart feedback.
+- Subtle hover interactions.
+- Smooth dropdown menus.
+- Product image zoom.
+- Skeleton loaders.
+- Animated promotional badges.
+- Sticky header where appropriate.
+- Responsive mobile navigation.
+- Smooth filter interactions.
+- Loading and success states.
+- Proper empty states.
+
+Animations should be lightweight and performant.
+
+Respect reduced-motion preferences. Do not sacrifice accessibility or mobile performance for animation.
+
+Avoid excessive animation, unnecessary gradients, distracting effects and cluttered interfaces.
+
+### Colour direction and admin-side theme editor
+
+I am initially inclined towards blue, but use your design judgement to select a polished, coherent palette that suits a trustworthy computer/electronics retailer. Start with a premium blue-led direction (for example, deep navy/royal blue as the primary colour, clean white or soft cool-grey surfaces, readable charcoal text and a restrained cyan/teal or warm accent). You may refine the exact shades if another combination is clearly better. Do not use random colours or make every section a different gradient.
+
+In the shop admin sidebar, add a clearly visible **Appearance & Theme** section. It must open a practical theme editor where an authorized shop owner can:
+- Choose from several professionally designed palette presets, including the recommended default.
+- Change primary, secondary, accent, page background, card/surface, text and button colours using colour pickers and editable HEX values.
+- Preview changes live on representative storefront elements (header, navigation, buttons, product cards, banners, product page and footer) before publishing.
+- Save changes as a draft, publish them, or reset to the selected preset/default.
+- See clear validation and contrast/accessibility warnings for hard-to-read combinations.
+
+Apply theme tokens consistently throughout the public storefront, including mobile layouts. The theme editor should change the storefront branding; it must not make the admin interface unreadable or accidentally alter status colours such as error, warning and success. Keep a clean, neutral admin UI and optionally allow a separate admin accent preference. Persist theme settings in the business configuration/database and load them at runtime.
+
+# 6. CUSTOMER HOMEPAGE
+
+Build a complete, configurable homepage.
+
+The following sections should be independently configurable, reorderable and hideable.
+
+1. Announcement bar.
+2. Header and navigation.
+3. Search bar.
+4. Main hero promotional slider.
+5. Shop by category.
+6. Featured brands.
+7. Best-selling products.
+8. New arrivals.
+9. Today's deals.
+10. Seasonal sale section.
+11. Featured laptops.
+12. Desktop and gaming computers.
+13. Computer accessories.
+14. Refurbished products.
+15. Product recommendations.
+16. Customer reviews.
+17. Why shop with us?
+18. Store gallery.
+19. Instagram/Reels section.
+20. Contact and branch information.
+21. Newsletter or promotional subscription.
+22. Footer.
+
+Not every section needs to be enabled.
+
+The shop owner must be able to control homepage section visibility and ordering from the shop portal.
+
+Use actual products from the database rather than hardcoded sample products.
+
+Create attractive default sample content for the initial demonstration.
+
+# 7. PRODUCT CATALOGUE AND DYNAMIC PRODUCT FORMS
+
+The catalogue must be flexible enough for different computer and electronics products.
+
+Do not create a rigid product model that only supports laptops.
+
+Implement a schema-driven product specification system.
+
+### Example product categories
+
+- Laptops.
+- Desktops.
+- Custom PCs.
+- Processors.
+- Motherboards.
+- Graphics cards.
+- RAM.
+- SSDs and HDDs.
+- Monitors.
+- Keyboards.
+- Mice.
+- Printers.
+- Networking equipment.
+- Accessories.
+- Refurbished computers.
+
+### Dynamic specification templates
+
+Different categories must have different specification forms.
+
+For example:
+
+Laptop:
+- Brand.
+- Model.
+- Processor.
+- Processor generation.
+- RAM.
+- Storage.
+- Graphics.
+- Display size.
+- Display resolution.
+- Battery.
+- Operating system.
+- Warranty.
+
+Desktop:
+- Processor.
+- Motherboard.
+- RAM.
+- Storage.
+- Graphics card.
+- Cabinet.
+- Power supply.
+- Cooling.
+
+Monitor:
+- Screen size.
+- Resolution.
+- Refresh rate.
+- Panel type.
+- Response time.
+- Connectivity.
+
+### Form builder
+
+Create a configurable form system supporting:
+
+- Sections.
+- Subsections.
+- Text fields.
+- Number fields.
+- Dropdowns.
+- Multi-select.
+- Radio buttons.
+- Checkboxes.
+- Boolean fields.
+- Date fields.
+- File uploads.
+- Required and optional fields.
+- Field descriptions.
+- Validation.
+- Conditional visibility.
+- Custom field ordering.
+- Reusable templates.
+
+The platform administrator should be able to create default templates.
+
+The shop administrator should be able to customize permitted templates and create additional ones.
+
+Store product specifications as structured data, not as arbitrary unvalidated text.
+
+Keep commercial fields such as price, tax and inventory separate from technical specifications.
+
+Existing products must not break if a form template is modified.
+
+Implement schema versioning or an equivalent safe migration strategy.
+
+
+### Essential catalogue operations and product lifecycle
+
+Treat the following as core catalogue functionality, not optional advanced modules:
+
+- Maintain a unique internal product ID and SKU. Support optional barcode/UPC/EAN, manufacturer part number, model number, product slug, tags, brand, category/subcategory, short and full descriptions, warranty details, tax classification, package weight and dimensions where relevant for shipping.
+- Support simple products and products with variants. A variant may have its own SKU, images, selling price/MRP, stock balance, barcode and attributes such as RAM/storage/colour/capacity. Do not accidentally share stock between independently stocked variants.
+- Provide product lifecycle states such as Draft, Published/Active, Unpublished/Hidden, Archived and Discontinued. Keep inventory availability (In stock / Low stock / Out of stock) as a separate, derived operational state; do not confuse an out-of-stock product with an archived or unpublished product.
+- Allow create, edit, duplicate, preview, publish, unpublish, archive, restore and (where safe) delete operations. Use soft deletion/archiving by default. Prevent permanent deletion when a product is referenced by an order, invoice, return or audit history; retain historical order-line snapshots even if a catalogue item is later archived or discontinued.
+- Allow authorized bulk actions such as publish/unpublish, archive/restore, category/brand assignment, price update and stock update, with confirmation and an audit trail.
+- Provide search, filters, sorting, pagination and clear status badges in the admin catalogue list. Filters should include category, brand, publication status, stock status, low stock, archived state and date updated.
+- Validate duplicate SKUs, invalid prices, missing required category-specific specifications and invalid variant combinations on the backend.
+- Product/category/brand deactivation must not break old orders, invoices, customer wishlists or reports. Explain dependencies before destructive actions.
+
+Keep catalogue content, commercial pricing, inventory balances and product publication status as separate concerns in the data model.
+
+# 8. PRODUCT IMAGES AND MEDIA MANAGEMENT
+
+Product images are extremely important.
+
+Every product should support multiple photographs.
+
+Implement:
+
+- Multiple image uploads.
+- Image galleries.
+- Main thumbnail selection.
+- Drag-and-drop image ordering.
+- Image deletion and replacement.
+- Variant-specific images.
+- Product demonstration videos.
+- Specification documents.
+- Image captions and alt text.
+- Image preview.
+- Image optimization.
+- Lazy loading.
+- Responsive image delivery.
+- Image zoom on product details.
+
+Use Cloudinary or an interchangeable image storage adapter.
+
+Do not store image binaries directly in MongoDB.
+
+Store image URLs, storage identifiers and metadata.
+
+Also support:
+
+- Homepage banners.
+- Category images.
+- Brand logos.
+- Customer review photographs.
+- Store photographs.
+- Repair photographs.
+- Promotional graphics.
+
+# 9. PRODUCT PRICING AND PROMOTION ENGINE
+
+This is another critical module.
+
+Implement a proper pricing engine rather than simply adding a discount percentage field.
+
+### Product pricing
+
+Every product should support:
+
+- MRP.
+- Normal selling price.
+- Optional promotional price.
+- Applicable tax configuration.
+- Product-specific discount.
+- Optional discount display.
+- Stock quantity.
+
+The customer-facing display should support:
+
+    MRP: ₹59,999
+    Selling price: ₹49,999
+    Discount: 17% OFF
+    You save: ₹10,000
+
+These are illustrative values.
+
+Provide shop-level customization for:
+
+- Showing or hiding MRP.
+- Showing or hiding strike-through prices.
+- Showing or hiding discount percentages.
+- Showing or hiding savings amounts.
+- Discount badge text.
+- Discount badge colours.
+- Promotional price display.
+- Tax messaging.
+
+Do not display misleading discounts.
+
+Ensure MRP and displayed pricing follow applicable Indian consumer protection and packaged commodity requirements.
+
+### Promotional campaigns
+
+Support:
+
+1. Percentage discounts.
+2. Fixed amount discounts.
+3. Global discounts on all eligible products.
+4. Category-specific discounts.
+5. Brand-specific discounts.
+6. Product-specific discounts.
+7. Seasonal sales.
+8. Festival campaigns.
+9. Flash sales.
+10. Clearance sales.
+11. New customer discounts.
+12. Minimum cart value discounts.
+13. Quantity-based discounts.
+14. Combo offers.
+15. Bank/payment-method offers where supported.
+
+### Global percentage reduction
+
+The shop administrator should be able to create a campaign such as:
+
+"Diwali Mega Sale – 10% OFF on All Laptops"
+
+They should be able to:
+
+- Select all products.
+- Select categories.
+- Select individual products.
+- Set percentage discounts.
+- Set fixed discounts.
+- Set campaign start and end dates.
+- Schedule campaigns.
+- Pause campaigns.
+- Resume campaigns.
+- Set maximum discounts.
+- Set campaign redemption limits.
+
+Campaigns should activate and deactivate automatically based on their schedules.
+
+### Coupon management
+
+Support:
+
+- Custom coupon codes.
+- Percentage coupons.
+- Fixed amount coupons.
+- Minimum order amount.
+- Maximum discount.
+- Expiry date.
+- Total redemption limit.
+- Per-customer redemption limit.
+- New-customer-only coupons.
+- Category restrictions.
+- Product restrictions.
+- Coupon activation/deactivation.
+
+### Promotion priority
+
+If a product has multiple applicable promotions, the pricing engine must follow configurable rules.
+
+Support:
+- Highest discount wins.
+- Highest-priority campaign wins.
+- Explicitly permitted discount stacking.
+
+Never apply discounts twice accidentally.
+
+Persist the price breakdown in orders so that historical invoices remain correct even if a campaign changes later.
+
+The pricing calculation must happen on the backend. Never trust prices submitted by the frontend.
+
+# 10. SHOP PORTAL
+
+Build a professional desktop-first business management dashboard.
+
+### Dashboard
+
+Display:
+
+- Total orders.
+- Total sales.
+- Pending orders.
+- Completed orders.
+- Cancelled orders.
+- Recent orders.
+- Top-selling products.
+- Low-stock products.
+- Recent enquiries.
+- Active campaigns.
+
+Use meaningful charts and date filters.
+
+### Product management
+
+- Add products.
+- Edit products.
+- Delete/archive products.
+- Manage categories.
+- Manage brands.
+- Upload images.
+- Manage specifications.
+- Update prices.
+- Update inventory.
+- Bulk import through CSV/Excel.
+- Bulk export.
+- Product variants.
+- Publish/unpublish products.
+- Schedule product visibility where practical.
+- Duplicate products and manage simple products/variants with variant-specific SKUs, prices, images and stock.
+- Search, filter, sort, paginate and perform safe bulk actions.
+- Archive, restore, discontinue and soft-delete products without breaking historical orders.
+- View product status separately from stock availability status.
+- Preview a product before publishing and show validation errors before saving/importing.
+
+### Inventory and stock management — mandatory core functionality
+
+Implement a proper inventory module for the initial single Chalisgaon branch. Design its data model so branch/location-level stock can be added later, but do not build a multi-branch interface in this version.
+
+At minimum, manage stock independently for each product SKU/variant and provide:
+
+- Current physical/on-hand quantity.
+- Reserved quantity for active orders/checkouts.
+- Available-to-sell quantity, calculated from on-hand stock minus active reservations (and any configured safety buffer).
+- Optional incoming stock and damaged/unsellable quantities where useful.
+- A configurable low-stock threshold/reorder level per SKU or product.
+- Clear states: In stock, Low stock and Out of stock. These should be derived from quantities and thresholds, not manually confused with product publication status.
+- Optional Pre-order/Backorder behaviour only when explicitly enabled for that product; never accept orders for unavailable stock by default.
+
+Shop staff must be able to:
+
+- Receive/restock inventory and record stock-in entries.
+- Increase or decrease stock through a controlled adjustment screen.
+- Record adjustment reasons such as opening stock, purchase/receipt, damaged goods, loss, correction, returned-and-inspected goods or manual stock count.
+- Perform stock counts/corrections with before/after quantities and staff identity recorded.
+- View a chronological stock movement ledger showing product/variant, quantity delta, previous and new quantity, reason, related order/reference, staff member and timestamp.
+- Set and edit low-stock thresholds, view low-stock/out-of-stock lists, and see dashboard alerts.
+- Search/filter/export stock reports and perform validated bulk stock updates/imports with a preview and row-level error report.
+- See stock history from the product detail/admin view.
+
+Inventory safety rules:
+
+1. Re-check stock on the backend when adding/updating cart items and again during checkout/order creation. Never trust a quantity or availability claim from the browser.
+2. Prevent overselling and negative available stock using atomic conditional updates and/or MongoDB transactions where supported. Handle simultaneous customers attempting to buy the last unit.
+3. Create time-limited inventory reservations during checkout/order placement so unpaid or abandoned orders do not lock stock forever. Expire and release reservations safely. Make reservation, payment and order event processing idempotent.
+4. On payment failure, checkout expiry or order cancellation, release the relevant reservation. For COD, reserve only when the order is accepted according to the configured workflow.
+5. When an order is dispatched/fulfilled, convert the reservation into a stock deduction consistently. Document the exact stock transition rules and test every order status path.
+6. Do not automatically add returned goods back to sellable stock merely because a refund is issued. Restock only after the item is physically received and marked inspected/acceptable; otherwise record it as damaged/unsellable.
+7. Every stock-changing operation must create an immutable inventory movement/audit record. Do not silently overwrite quantity values or erase the history.
+8. If an item becomes unavailable between cart and checkout, show a clear message, update the cart and require customer acknowledgement before proceeding.
+
+Customer-facing stock behaviour:
+
+- Show clear In stock, Low stock or Out of stock messaging using configurable wording. Do not reveal exact stock counts unless the shop enables that display.
+- Disable or replace Add to Cart/Buy Now when a product/variant is out of stock, unless that specific product allows pre-orders/backorders.
+- If the optional Notify Me When Available feature is enabled, offer its subscription entry point for out-of-stock items; otherwise do not show a dead button.
+- Revalidate availability when the customer changes a variant, quantity or checks out.
+
+Provide basic stock receiving and adjustment workflows in the first version. A full supplier procurement/purchase-order system can remain a later optional module, but the inventory model must not block it.
+
+### Order management
+
+- View orders.
+- Search orders.
+- Filter orders.
+- Update order statuses.
+- View payment status.
+- View customer details.
+- View delivery details.
+- Generate invoices.
+- Handle cancellations.
+- Handle returns.
+- Handle refunds.
+- Add internal notes.
+
+Use a clear order status lifecycle.
+
+### Customer management
+
+- Customer profiles.
+- Contact information.
+- Order history.
+- Enquiries.
+- Customer notes.
+- Customer-specific restrictions where necessary.
+
+### Staff management
+
+Support role-based permissions.
+
+Suggested roles:
+- Owner.
+- Administrator.
+- Product manager.
+- Order manager.
+- Staff.
+
+Do not give every staff member unrestricted access.
+
+### Website management
+
+The shop owner should be able to manage:
+
+- Logo.
+- Branding.
+- Colours.
+- Homepage banners.
+- Homepage sections.
+- Footer content.
+- Static pages.
+- Contact information.
+- Social media links.
+- Promotional messages.
+- Enabled features.
+
+### Analytics
+
+Provide:
+
+- Daily sales.
+- Weekly sales.
+- Monthly sales.
+- Revenue trends.
+- Product performance.
+- Category performance.
+- Order status reports.
+- Coupon usage.
+- Campaign performance.
+
+Restrict sensitive cost and profit information to authorized roles.
+
+# 11. CUSTOMER ACCOUNT AND AUTHENTICATION
+
+Provide a simple login experience.
+
+Support:
+
+- Google Sign-In.
+- Email/password authentication.
+- Mobile OTP authentication as an optional integration.
+- Guest checkout where appropriate.
+
+Google Sign-In should use official Google Identity Services.
+
+The backend must verify Google ID tokens securely.
+
+Do not trust frontend-submitted identity information.
+
+Google Sign-In itself should not require a per-login Google payment.
+
+Create customer accounts in MongoDB.
+
+Support:
+
+- Customer profile.
+- Saved addresses.
+- Order history.
+- Wishlist.
+- Reviews.
+- Saved preferences.
+- Account management.
+
+Use secure HTTP-only cookies and an appropriate session strategy.
+
+Implement authentication rate limiting and secure password hashing.
+
+Do not store plaintext passwords or sensitive authentication tokens in browser local storage.
+
+# 12. CUSTOMER SHOPPING EXPERIENCE
+
+Implement:
+
+### Product discovery
+
+- Category navigation.
+- Subcategories.
+- Search autocomplete.
+- Product search.
+- Filters.
+- Sorting.
+- Price ranges.
+- Brand filters.
+- Specification filters.
+- Availability filters.
+- Recently viewed products.
+
+### Product details
+
+- Product gallery.
+- Image zoom.
+- Product description.
+- Technical specifications.
+- Price breakdown.
+- Discount information.
+- Stock status.
+- Warranty.
+- Delivery estimate where available.
+- Related products.
+- Similar products.
+- Customer reviews.
+- Add to cart.
+- Buy now.
+- Enquiry option.
+
+### Shopping cart
+
+- Add/remove products.
+- Change quantities.
+- Validate stock.
+- Calculate discounts.
+- Apply coupon codes.
+- Show order summary.
+- Estimate delivery charges.
+- Persist cart appropriately for logged-in customers.
+
+### Checkout
+
+- Address management.
+- PIN code validation.
+- Delivery availability.
+- Shipping selection.
+- Payment selection.
+- Order summary.
+- Tax calculation.
+- Final order confirmation.
+
+Implement a proper backend order creation process with inventory validation and safe payment confirmation.
+
+Do not consider an order paid simply because the frontend redirects to a success page.
+
+# 13. OPTIONAL ADVANCED BUSINESS MODULES
+
+These modules are important to the long-term platform, but they must be **hidden and disabled by default**.
+
+The shop administrator should explicitly enable each module from the feature settings page.
+
+When disabled, these modules should not appear in the customer navigation, homepage or public-facing interface.
+
+They must also be protected at the backend level.
+
+Implement the architecture so they can be enabled later without rewriting the application.
+
+### A. Custom PC Builder
+
+Customers can select:
+
+- Processor.
+- Motherboard.
+- RAM.
+- Graphics card.
+- Storage.
+- Cabinet.
+- Power supply.
+- Cooling.
+
+Show component pricing, total price and basic compatibility warnings.
+
+Do not claim full hardware compatibility unless actual compatibility rules exist.
+
+### B. Laptop Comparison
+
+Allow customers to compare multiple laptops side by side.
+
+### C. Repair Booking
+
+Customers can:
+- Select repair services.
+- Describe their issue.
+- Upload photographs.
+- Select preferred appointment dates.
+- Choose the branch.
+- Track service status.
+
+### D. Refurbished Products
+
+Support:
+- Product condition grading.
+- Actual product photographs.
+- Battery health where available.
+- Warranty duration.
+- Condition notes.
+- Special pricing.
+
+### E. Quotation Management
+
+Allow customers to request quotations.
+
+Shop staff can:
+- Create quotations.
+- Add products.
+- Apply permitted discounts.
+- Set validity periods.
+- Generate PDFs.
+- Share quotations through WhatsApp or email.
+- Convert accepted quotations into orders.
+
+### F. Warranty Management
+
+Support:
+- Warranty start date.
+- Warranty expiry.
+- Product purchase reference.
+- Warranty claim requests.
+- Service status.
+
+### G. Loyalty and Referral Programs
+
+Optional modules supporting:
+- Customer points.
+- Reward redemption.
+- Referral codes.
+- Referral tracking.
+- Configurable rewards.
+
+### H. Advanced Marketing
+
+Support:
+- Abandoned cart reminders.
+- Promotional campaigns.
+- Customer segments.
+- Opt-in marketing.
+- Email and WhatsApp notifications.
+
+Only implement external communication after proper provider integration and customer consent.
+
+### I. Product Reviews
+
+Allow customers to:
+- Submit ratings.
+- Write reviews.
+- Upload photographs.
+- View verified purchase indicators.
+
+Allow shop administrators to moderate reviews.
+
+### J. Notify Me When Available
+
+Customers can subscribe to stock availability notifications.
+
+### K. Bulk and Institutional Enquiries
+
+Allow businesses, schools, colleges and institutions to request bulk quotations.
+
+Again, these are optional features, not mandatory visible elements in the initial customer experience.
+
+# 14. PAYMENT INTEGRATION
+
+Design a provider-independent payment architecture.
+
+Investigate:
+- Razorpay.
+- Cashfree.
+
+Support:
+- UPI.
+- Cards.
+- Net banking.
+- Other methods supported by the selected gateway.
+- Cash on delivery, if enabled.
+
+Requirements:
+- Backend order creation.
+- Payment initiation.
+- Payment verification.
+- Webhook handling.
+- Signature verification.
+- Idempotency.
+- Payment failure handling.
+- Refund workflow.
+- Transaction history.
+
+Never store card details or payment credentials ourselves.
+
+If payment credentials are unavailable during local development, provide a clearly labelled mock payment mode.
+
+Never pretend a mock transaction is a real payment.
+
+# 15. PAN-INDIA SHIPPING
+
+Build a provider-independent shipping module.
+
+Initial integration candidate:
+
+Shiprocket.
+
+Also keep the architecture open for:
+- Delhivery.
+- India Post.
+- Other logistics providers.
+
+Support:
+
+- PIN code serviceability checks.
+- Shipping rate estimates.
+- Shipment creation.
+- AWB generation.
+- Shipping label generation.
+- Pickup scheduling.
+- Tracking.
+- Delivery status updates.
+- Cancellation.
+- Return pickup where supported.
+
+Shipping credentials must be configurable per deployment.
+
+Use provider adapters instead of directly coupling the order-management module to Shiprocket.
+
+For local development, include a manual/mock shipping adapter.
+
+Clearly distinguish simulated tracking from real courier tracking.
+
+Do not guarantee pan-India serviceability for every PIN code.
+
+# 16. CUSTOMER COMMUNICATION
+
+Design a notification system that can support:
+
+- Email.
+- SMS.
+- WhatsApp.
+- In-app notifications.
+
+Events may include:
+
+- Order placed.
+- Payment successful.
+- Payment failed.
+- Order dispatched.
+- Shipment delivered.
+- Order cancelled.
+- Refund initiated.
+- Coupon campaigns.
+- Stock availability.
+- Repair booking updates.
+
+Make notification templates configurable.
+
+Do not send promotional notifications without appropriate customer consent.
+
+Keep communication providers interchangeable.
+
+# 17. SEO AND SOCIAL MEDIA
+
+Implement proper SEO support.
+
+- Search engine-friendly URLs.
+- Product metadata.
+- Category metadata.
+- Meta titles.
+- Meta descriptions.
+- Open Graph images.
+- XML sitemap.
+- Robots.txt.
+- Canonical URLs.
+- Product structured data.
+- Breadcrumbs.
+- Social sharing previews.
+
+Support configurable Instagram, Facebook and YouTube links.
+
+An optional Instagram/Reels section should be configurable.
+
+Do not scrape Instagram or depend on an unofficial integration.
+
+# 18. MONGODB DATA ARCHITECTURE
+
+Use MongoDB Atlas as the primary database.
+
+Design clean Mongoose models.
+
+Suggested collections:
+
+- Users.
+- Roles.
+- Products.
+- Categories.
+- Brands.
+- ProductFormTemplates.
+- ProductSpecificationSchemas.
+- ProductImages metadata where required.
+- Campaigns.
+- Coupons.
+- Orders.
+- Payments.
+- Addresses.
+- Reviews.
+- Banners.
+- WebsiteConfigurations.
+- BusinessConfigurations.
+- FeatureConfigurations.
+- Enquiries.
+- Quotations.
+- InventoryTransactions (append-only stock movement ledger).
+- InventoryBalances or an equivalent current-balance model at SKU/variant and branch level.
+- InventoryReservations (time-limited checkout/order reservations and their status/expiry).
+- StockAdjustments or an equivalent auditable adjustment record.
+- Notifications.
+- AuditLogs.
+- ShippingShipments.
+- RepairBookings, if enabled.
+
+You may improve this structure.
+
+Requirements:
+
+- Appropriate indexes.
+- Unique constraints.
+- Schema validation.
+- Consistent timestamps.
+- Pagination.
+- Efficient queries.
+- Safe update operations.
+- Referential consistency where required.
+- No unnecessary duplication.
+- Proper handling of historical order data.
+
+Use database transactions where supported and appropriate.
+
+Maintain an inventory movement history rather than only overwriting stock quantities. Model on-hand, reserved and available quantities clearly; protect stock changes against race conditions; and ensure order cancellation, payment failure, fulfilment, returns and refunds cannot corrupt inventory. Keep the initial branch model simple while preserving a branch/location key for future expansion.
+
+For money, use a consistent integer-based representation in the smallest currency unit (paise for INR) or an appropriately precise decimal representation. Avoid floating-point arithmetic errors.
+
+# 19. BACKEND ENGINEERING QUALITY
+
+This is extremely important.
+
+I do not want a backend where all business logic is written inside route handlers.
+
+Maintain separation of concerns.
+
+Use:
+
+- Controllers for HTTP request handling.
+- Services for business logic.
+- Repositories or clear data-access boundaries.
+- Models for database structure.
+- Validators for request validation.
+- Middleware for authentication and authorization.
+- Integration adapters for third-party services.
+- Utilities for reusable functionality.
+
+Implement:
+
+- Centralized error handling.
+- Structured logging.
+- Request validation.
+- Consistent API responses.
+- API versioning.
+- Authentication middleware.
+- Role-based authorization.
+- Rate limiting.
+- CORS configuration.
+- Secure HTTP headers.
+- Input sanitization.
+- Environment validation.
+- Audit logging.
+
+Avoid:
+- Massive files.
+- Duplicated business logic.
+- Hardcoded secrets.
+- Hardcoded product data.
+- Unnecessary abstractions.
+- Circular dependencies.
+- Inconsistent naming.
+- Silent error handling.
+- Unused dependencies.
+- Fake success responses.
+
+Use clear naming and meaningful comments where needed.
+
+Write code that another developer can understand and maintain.
+
+# 20. SECURITY AND PRODUCTION READINESS
+
+Implement security as part of development, not as an afterthought.
+
+Requirements:
+
+- Secure password hashing.
+- Secure sessions.
+- HTTP-only cookies.
+- CSRF protection where applicable.
+- Authentication rate limits.
+- Authorization checks.
+- Input validation.
+- File upload restrictions.
+- File size limits.
+- Secure image handling.
+- Environment secrets.
+- Payment webhook verification.
+- Audit logs.
+- Protection against common injection vulnerabilities.
+- Restricted administrative operations.
+
+Never expose:
+- MongoDB connection strings.
+- Google client secrets.
+- Payment secret keys.
+- Shipping API credentials.
+- Email credentials.
+
+Create `.env.example` containing placeholders only.
+
+# 21. PERFORMANCE AND RESPONSIVENESS
+
+The customer portal must be mobile-first.
+
+The shop portal should be desktop-first.
+
+Ensure usability on:
+- Small Android phones.
+- Large Android phones.
+- Tablets.
+- Laptops.
+- Desktop monitors.
+
+Performance requirements:
+
+- Optimized product images.
+- Lazy loading.
+- Pagination.
+- Efficient database queries.
+- Avoid unnecessary frontend re-renders.
+- Code splitting where useful.
+- Appropriate caching.
+- Skeleton loading.
+- Fast initial page rendering.
+- Responsive image sizes.
+
+Do not load the entire product catalogue into the browser.
+
+Provide proper loading, error, empty and success states on all important screens.
+
+# 22. LOCAL DEVELOPMENT REQUIREMENTS
+
+The entire project must run on my personal Windows computer.
+
+Do not require cloud hosting just to run the application.
+
+MongoDB Atlas should be the default database option through an environment variable.
+
+Provide support for local development without exposing credentials.
+
+Suggested environment configuration:
+
+    NODE_ENV=development
+    PORT=5000
+    FRONTEND_URL=http://localhost:3000
+    MONGODB_URI=your_mongodb_atlas_connection_string
+
+    GOOGLE_CLIENT_ID=
+    GOOGLE_CLIENT_SECRET=
+
+    RAZORPAY_KEY_ID=
+    RAZORPAY_KEY_SECRET=
+
+    SHIPROCKET_EMAIL=
+    SHIPROCKET_PASSWORD=
+
+    CLOUDINARY_CLOUD_NAME=
+    CLOUDINARY_API_KEY=
+    CLOUDINARY_API_SECRET=
+
+These are examples; use the appropriate variable names and security practices.
+
+Provide:
+
+1. Complete package.json files.
+2. Installation instructions.
+3. Environment setup instructions.
+4. Database connection instructions.
+5. Database initialization scripts.
+6. Sample seed data.
+7. Initial administrator creation.
+8. Local development commands.
+9. Troubleshooting documentation.
+10. Production build instructions.
+
+I should be able to clone or extract the project, install dependencies, configure the environment and run it using straightforward commands.
+
+Prefer a root-level command such as:
+
+    npm install
+    npm run dev
+
+Do not assume Docker is installed.
+
+If an external integration is not configured, the rest of the application must still work.
+
+Use explicit mock adapters for integrations unavailable during development.
+
+Do not silently fall back to fake production behavior.
+
+# 23. SAMPLE DATA FOR THE DEMONSTRATION
+
+Populate the local application with realistic sample data.
+
+Include:
+
+- Different laptop brands.
+- Multiple laptop configurations.
+- Desktop computers.
+- Processors.
+- RAM.
+- SSDs.
+- Monitors.
+- Accessories.
+- Different product categories.
+- Product photographs.
+- MRP and selling prices.
+- Discounted products.
+- Out-of-stock products.
+- Low-stock products with configured reorder thresholds.
+- Products with multiple variants and variant-specific SKUs/stock.
+- A mix of draft, published, archived and discontinued catalogue examples where useful for admin demonstration.
+- Sample stock movement history and at least one inventory reservation/order scenario.
+- Sample customer reviews.
+- Promotional banners.
+- Sample coupons.
+
+Use legitimate placeholder or properly licensed product imagery.
+
+Make the initial website look populated and convincing.
+
+Do not use the same placeholder image for every product.
+
+The sample business information should be configurable and clearly identified as demonstration content until verified.
+
+# 24. TESTING AND QUALITY ASSURANCE
+
+Do not consider the application complete merely because the homepage renders.
+
+Create tests for important business functionality.
+
+At minimum, test:
+
+- Authentication.
+- Product creation.
+- Product updates.
+- Dynamic specification validation.
+- Image upload validation.
+- Price calculations.
+- Coupon validation.
+- Campaign activation and expiry.
+- Promotion priority.
+- Cart operations.
+- Inventory validation and per-variant stock accounting.
+- Low-stock/out-of-stock status calculation.
+- Stock adjustment permissions and immutable movement history.
+- Inventory reservation expiry/release.
+- Concurrent checkout/last-unit overselling protection.
+- Stock transitions for payment failure, cancellation, dispatch, return and refund.
+- Product archive/restore/soft-delete and historical order integrity.
+- Theme editor validation, preview, persistence and storefront rendering.
+- Sarwadnya configuration schema validation and seed/load process.
+- Order creation.
+- Payment verification.
+- Shipping serviceability integration boundaries.
+- Role-based permissions.
+- Feature flag enforcement.
+
+Add frontend and backend tests where appropriate.
+
+Test important user journeys end to end.
+
+Check for:
+- Broken routes.
+- Non-functional buttons.
+- Missing images.
+- Incorrect responsive layouts.
+- Console errors.
+- Unhandled backend exceptions.
+- Incorrect price calculations.
+
+# 25. DOCUMENTATION
+
+Provide a proper README.
+
+Document:
+
+- Project architecture.
+- Technology stack.
+- Folder structure.
+- Environment variables.
+- Database models.
+- API endpoints.
+- Authentication flow.
+- Feature flag system.
+- Catalogue lifecycle and archive/restore behaviour.
+- Inventory balance, reservation and stock movement workflows.
+- Theme editor, design tokens and storefront preview/publish workflow.
+- Dynamic form architecture.
+- Pricing engine.
+- Payment integration.
+- Shipping integration.
+- Image storage.
+- Local development.
+- Production deployment.
+
+Also create a simple architecture document explaining how a new business can reuse the same codebase with its own environment and database.
+
+# 26. DEVELOPMENT APPROACH
+
+Do not generate the entire application in one unstructured coding operation.
+
+Work in logical phases.
+
+### Phase 1: Foundation
+
+- Repository setup.
+- Frontend and backend setup.
+- MongoDB Atlas connection.
+- Environment configuration.
+- Authentication.
+- Base design system.
+- Application configuration engine.
+- Role and permission system.
+- Feature flag engine.
+
+### Phase 2: Core business functionality
+
+- Product catalogue.
+- Dynamic product forms.
+- Categories.
+- Brands.
+- Product images.
+- Pricing engine.
+- Promotional campaigns.
+- Coupons.
+- Shop portal.
+
+### Phase 3: Customer shopping
+
+- Homepage.
+- Product listing.
+- Search.
+- Filters.
+- Product details.
+- Cart.
+- Checkout.
+- Customer accounts.
+- Orders.
+
+### Phase 4: Integrations
+
+- Google Sign-In.
+- Payment gateway.
+- Shipping provider.
+- Notifications.
+- Image storage.
+
+### Phase 5: Optional modules
+
+Implement the architecture and selected modules for:
+- PC Builder.
+- Repair booking.
+- Refurbished products.
+- Quotations.
+- Warranty.
+- Loyalty.
+- Advanced marketing.
+
+These must remain disabled by default unless explicitly enabled.
+
+### Phase 6: Quality and polish
+
+- Responsive testing.
+- UI refinement.
+- Animations.
+- Security review.
+- Performance optimization.
+- Integration testing.
+- Documentation.
+
+---
+
+# 27. IMPORTANT INSTRUCTIONS TO THE AI DEVELOPMENT AGENT
+
+Please follow these rules throughout development.
+
+1. Do not sacrifice backend quality for frontend appearance.
+2. Do not create buttons that look functional but do nothing.
+3. Do not use hardcoded arrays as a substitute for actual database functionality.
+4. Do not put business logic directly inside React components.
+5. Do not put all backend logic into one large file.
+6. Do not hardcode Sarwadnya-specific branding into reusable components.
+7. Do not hardcode product categories and specifications in multiple places.
+8. Do not expose secrets in frontend code.
+9. Do not implement fake payment or shipping success in production mode.
+10. Do not make optional features visible by default.
+11. Do not remove existing working functionality when adding new modules.
+12. Do not create unnecessary complex architecture that makes local development difficult.
+13. Do not over-engineer features that are not needed in the first release.
+14. Keep dependencies reasonable.
+15. Maintain consistent naming and coding conventions.
+16. Validate every important input on the backend.
+17. Make the application usable even when third-party integrations are not configured.
+18. Keep the application easy to customize for future businesses.
+19. Build reusable components and services.
+20. Make sure all essential functions work locally.
+21. Treat the examples in this prompt as a baseline, not an exhaustive checklist. As the product architect, proactively identify and implement ordinary, expected e-commerce and retail-management essentials that are missing, including catalogue lifecycle, variant handling, stock reservations, stock adjustments, out-of-stock behaviour, audit history, safe bulk operations and graceful empty/error states.
+22. Do not ask me to specify every routine operational detail. Use sensible, secure, documented defaults for standard e-commerce behaviour and record those decisions. Ask only when a genuinely business-specific fact or credential is required, or when two materially different choices cannot safely be decided by a standard default.
+23. Never invent Sarwadnya's real address, phone number, email, opening hours, logo history, social accounts, legal details or payment credentials. Use clearly labelled placeholders for facts that have not been verified.
+
+When a requirement is ambiguous, make a reasonable documented recommendation for routine product behaviour. Ask for clarification only before making a major business-specific or irreversible assumption.
+
+After each development phase:
+- Explain what was implemented.
+- List the files and modules created.
+- Run relevant tests.
+- Fix errors.
+- Confirm the application still runs locally.
+- Mention remaining work.
+
+Do not claim a feature is complete unless it has actually been implemented and tested.
+
+# 28. FINAL EXPECTATION
+
+The final result should be a complete, impressive and functional computer retail e-commerce platform.
+
+The customer website should feel like a premium modern electronics retailer.
+
+The shop portal should feel like a professional business management application.
+
+The backend should be modular, secure, maintainable and properly engineered.
+
+The database should be structured and scalable.
+
+The configuration system should make it possible to reuse the application for other businesses without rewriting code.
+
+Most importantly, I should be able to run the entire application on my personal Windows computer and demonstrate real working functionality from localhost.
+
+I want something that I can confidently show to a real business owner as a prototype of a system that can eventually become their actual production website.
+
+**Before writing large amounts of code, first review this entire specification, propose the final architecture, identify any missing decisions and give me a phased implementation plan. Then proceed with development in manageable, testable steps.**
+
+Do not build just something that looks good. Build something that actually works, is cleanly engineered and can grow into a real product.
+
+---
+
+# 29. READY-TO-USE SARWADNYA COMPUTER CONFIGURATION — REQUIRED DELIVERABLE
+
+Do not finish with only a generic reusable application or an empty example configuration. Create one complete, ready-to-load and currently working business configuration for **Sarwadnya Computer** and prove that the application can run using it.
+
+Keep this business configuration and its brand assets separate from reusable application code. Use a clear structure such as:
+
+    business-configs/
+      sarwadnya-computer/
+        store.config.json (or validated TypeScript equivalent)
+        seed-data/
+        brand/
+          logo.svg
+          logo-mark.svg
+          favicon.svg
+        README.md
+
+The exact structure may improve, but it must remain easy to copy and customize for another shop without editing shared application components.
+
+The Sarwadnya configuration must include, at minimum:
+
+- Business display name: Sarwadnya Computer.
+- Initial branch/location label: Chalisgaon, Maharashtra, India.
+- A coherent blue-led default theme and its complete design tokens.
+- Header, navigation, footer and homepage section order/visibility.
+- Product categories and subcategories suitable for computer/electronics retail.
+- Category-specific product form templates for the main catalogue categories.
+- Default product, variant, pricing, tax-display and inventory settings.
+- Enabled core shop/customer features and a list of advanced modules kept disabled by default.
+- Storefront content, banners and realistic demonstration products.
+- Example inventory states such as in-stock, low-stock and out-of-stock, so those flows can be demonstrated.
+- Integration mode settings that clearly identify unconfigured providers as mock/development only.
+- Placeholders with obvious labels for unverified business contact details, exact address, opening hours, GST/legal details, social links and policies.
+
+This must be a real configuration consumed by the running app, not a screenshot, hardcoded page or disconnected JSON sample. Validate it against the application's configuration schema, load it through the seed/initialization process, start the app with it, and verify that the storefront and shop admin both render the Sarwadnya settings correctly. Document exactly how to load/reset this configuration and how to create the first owner account securely. Do not put a permanent plaintext admin password in the repository.
+
+Do not use information belonging to another similarly named business as Sarwadnya Computer's information. Only use business facts supplied by me or independently verified as belonging to this exact Chalisgaon business. When a detail cannot be verified, leave a clearly labelled placeholder rather than guessing.
+
+# 30. ORIGINAL SARWADNYA COMPUTER SVG LOGO — REQUIRED DELIVERABLE
+
+Create a simple, professional, original starter logo for **Sarwadnya Computer** and deliver it as clean, editable SVG source files. This is a proposed starter identity for the prototype, not a claim that it is the business's official historical logo.
+
+Create at least:
+
+- A horizontal/full logo suitable for the website header and documents (`logo.svg`).
+- A compact symbol/mark suitable for small spaces (`logo-mark.svg`).
+- A favicon SVG (`favicon.svg`).
+
+Design direction:
+
+- Use a distinctive but simple computer/electronics-inspired symbol (for example, a refined monitor, pixel/grid or circuit-inspired motif) paired with a clear wordmark.
+- Coordinate it with the chosen blue-led theme while ensuring it also works on light and dark backgrounds.
+- Keep the logo legible at small sizes, balanced in proportions and visually appropriate for a trustworthy local computer retailer.
+- Use vector paths/shapes and text converted to paths or a safe system-font fallback; do not depend on external image URLs, remote fonts or embedded raster images.
+- Include a proper `viewBox`, preserve aspect ratio, keep the SVG accessible with an appropriate title/description, and avoid unnecessary filters or oversized effects.
+- Provide light-background and dark-background suitability, either through separate variants or a clearly documented adaptable design.
+
+Actually place the SVG assets into the Sarwadnya configuration's public brand assets and wire them into the header, footer where appropriate, login/admin branding and favicon. Verify they render correctly at desktop and mobile sizes. Do not merely describe a logo concept or put an SVG snippet in the chat without adding the files to the project.
+
+# 31. APPEARANCE & THEME SETTINGS — REQUIRED WORKING ADMIN FEATURE
+
+The shop admin sidebar must contain an **Appearance & Theme** destination. This is a real working feature, not a decorative menu item. It must let the owner customize the customer-facing storefront palette without developer intervention.
+
+Include professionally designed presets, a recommended Sarwadnya blue-led preset, editable colour values, live preview, draft/save/publish, reset and contrast checks. Store the values in the shop configuration and apply them through shared design tokens/CSS variables across the entire storefront. Changes must persist after refresh and must not break the layout or accessibility. Include a short note describing the chosen palette and why its colours work together.
+
+# 32. INVENTORY AND CATALOGUE ACCEPTANCE CHECKLIST
+
+Before declaring the first version complete, demonstrate these real workflows in the running application:
+
+1. Create a product with variants, unique SKUs and initial stock.
+2. Publish it and confirm it appears in the correct customer category.
+3. Reduce stock below its threshold and confirm the low-stock state and admin alert.
+4. Set available stock to zero and confirm the customer sees Out of stock and cannot place an ordinary order for it.
+5. Receive additional stock and confirm availability updates correctly.
+6. Place an order and verify stock reservation and the documented deduction transition.
+7. Cancel/fail an order and verify the reservation is released without corrupting stock.
+8. Attempt concurrent purchases of the final unit and verify the system prevents overselling.
+9. Archive and restore a product; verify that its historical orders remain intact.
+10. Make a stock adjustment with a reason and verify the movement appears in the audit history.
+11. Change the storefront theme in the admin Appearance & Theme area, publish it, refresh the customer site and verify the selected colours persist.
+12. Load the Sarwadnya business configuration from a clean setup and verify the logo, homepage, categories, product templates, feature settings and theme are all present.
+
+If any of these are not implemented, clearly identify them as incomplete. Do not mark the platform production-ready merely because the pages render.
+
+# 33. FINAL DELIVERY CHECKLIST
+
+In addition to the deliverables already listed, provide:
+
+- The complete reusable source code.
+- The working Sarwadnya Computer business configuration in its own folder.
+- The original SVG logo, logo mark and favicon files.
+- Seed data and documented initialization/reset commands.
+- A concise list of business information still requiring confirmation.
+- A feature matrix showing what is implemented and tested, what is mock-only, and what remains disabled/planned.
+- Screenshots or a short walkthrough of the customer storefront, shop dashboard, inventory screens and Appearance & Theme editor.
+- Test results for the acceptance checklist above.
+
+Be transparent about what is genuinely working locally versus what requires real third-party credentials, business verification or production deployment.
+

@@ -1,0 +1,796 @@
+{
+  "categories": [
+    {
+      "id": "cat-laptops",
+      "name": "Laptops",
+      "slug": "laptops",
+      "description": "Business ultrabooks, student notebooks, and creator laptops.",
+      "imageUrl": "/src/assets/images/product_ultrabook_silver_1795331319374.jpg",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "cat-desktops",
+      "name": "Desktops & Custom PCs",
+      "slug": "desktops",
+      "description": "Pre-built workstations and custom-assembled desktop towers.",
+      "imageUrl": "/src/assets/images/product_desktop_workstation_1795331319566.jpg",
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "cat-monitors",
+      "name": "Monitors",
+      "slug": "monitors",
+      "description": "IPS color-accurate displays and high-refresh desktop monitors.",
+      "imageUrl": "/src/assets/images/product_monitor_ips_1795331318910.jpg",
+      "active": true,
+      "order": 3
+    },
+    {
+      "id": "cat-components",
+      "name": "PC Components",
+      "slug": "components",
+      "description": "Processors, NVMe SSDs, DDR5 RAM kits, and upgrade hardware.",
+      "imageUrl": "/src/assets/images/product_pc_components_1795331326162.jpg",
+      "active": true,
+      "order": 4
+    },
+    {
+      "id": "cat-accessories",
+      "name": "Accessories & Peripherals",
+      "slug": "accessories",
+      "description": "Mechanical keyboards, ergonomic mice, hubs, and desk essentials.",
+      "imageUrl": "/src/assets/images/product_peripherals_combo_1795331319224.jpg",
+      "active": true,
+      "order": 5
+    }
+  ],
+  "brands": [
+    { "id": "brd-dell", "name": "Dell", "slug": "dell", "description": "Business & workstation systems", "active": true },
+    { "id": "brd-hp", "name": "HP", "slug": "hp", "description": "Everyday & enterprise computing", "active": true },
+    { "id": "brd-lenovo", "name": "Lenovo", "slug": "lenovo", "description": "ThinkPad & IdeaPad engineering", "active": true },
+    { "id": "brd-asus", "name": "ASUS", "slug": "asus", "description": "Creator & performance hardware", "active": true },
+    { "id": "brd-amd", "name": "AMD", "slug": "amd", "description": "Ryzen desktop processors", "active": true },
+    { "id": "brd-samsung", "name": "Samsung", "slug": "samsung", "description": "NVMe solid-state storage", "active": true },
+    { "id": "brd-lg", "name": "LG", "slug": "lg", "description": "UltraFine & IPS desktop displays", "active": true },
+    { "id": "brd-corsair", "name": "Corsair", "slug": "corsair", "description": "High-speed DDR5 memory & cooling", "active": true },
+    { "id": "brd-logitech", "name": "Logitech", "slug": "logitech", "description": "Precision keyboards & mice", "active": true },
+    { "id": "brd-sarwadnya", "name": "Sarwadnya Custom", "slug": "sarwadnya-custom", "description": "In-house assembled & burn-in tested systems", "active": true }
+  ],
+  "formTemplates": [
+    {
+      "id": "tpl-laptops",
+      "categorySlug": "laptops",
+      "name": "Laptop Specification Template",
+      "schemaVersion": 1,
+      "isDefault": true,
+      "updatedAt": "2026-11-21T00:00:00.000Z",
+      "fields": [
+        { "key": "processor", "label": "Processor", "section": "Performance", "type": "text", "required": true, "placeholder": "e.g. Intel Core i5-1340P", "order": 1 },
+        { "key": "processorGen", "label": "Processor Generation", "section": "Performance", "type": "text", "required": false, "placeholder": "e.g. 13th Gen / Ryzen 7000", "order": 2 },
+        { "key": "ram", "label": "Memory (RAM)", "section": "Memory & Storage", "type": "select", "required": true, "options": ["8GB DDR4", "16GB DDR4", "16GB LPDDR5", "32GB DDR5"], "order": 3 },
+        { "key": "storage", "label": "Storage", "section": "Memory & Storage", "type": "select", "required": true, "options": ["512GB NVMe SSD", "1TB NVMe SSD", "2TB NVMe SSD"], "order": 4 },
+        { "key": "graphics", "label": "Graphics", "section": "Performance", "type": "text", "required": true, "placeholder": "e.g. Intel Iris Xe / RTX 4060 8GB", "order": 5 },
+        { "key": "displaySize", "label": "Display Size", "section": "Display", "type": "text", "required": true, "placeholder": "e.g. 14-inch FHD IPS", "order": 6 },
+        { "key": "battery", "label": "Battery Capacity", "section": "Power", "type": "text", "required": false, "placeholder": "e.g. 54Wh 3-Cell", "order": 7 },
+        { "key": "operatingSystem", "label": "Operating System", "section": "Software", "type": "select", "required": true, "options": ["Windows 11 Home", "Windows 11 Pro", "DOS / Ubuntu"], "order": 8 }
+      ]
+    },
+    {
+      "id": "tpl-desktops",
+      "categorySlug": "desktops",
+      "name": "Desktop & Custom PC Template",
+      "schemaVersion": 1,
+      "isDefault": true,
+      "updatedAt": "2026-11-21T00:00:00.000Z",
+      "fields": [
+        { "key": "processor", "label": "Processor", "section": "Core Hardware", "type": "text", "required": true, "order": 1 },
+        { "key": "motherboard", "label": "Motherboard", "section": "Core Hardware", "type": "text", "required": true, "order": 2 },
+        { "key": "ram", "label": "RAM", "section": "Core Hardware", "type": "text", "required": true, "order": 3 },
+        { "key": "storage", "label": "Storage", "section": "Core Hardware", "type": "text", "required": true, "order": 4 },
+        { "key": "graphicsCard", "label": "Graphics Card", "section": "Graphics", "type": "text", "required": true, "order": 5 },
+        { "key": "powerSupply", "label": "Power Supply (PSU)", "section": "Chassis & Power", "type": "text", "required": true, "order": 6 },
+        { "key": "cabinet", "label": "Cabinet", "section": "Chassis & Power", "type": "text", "required": false, "order": 7 },
+        { "key": "cooling", "label": "Cooling Solution", "section": "Chassis & Power", "type": "text", "required": false, "order": 8 }
+      ]
+    },
+    {
+      "id": "tpl-monitors",
+      "categorySlug": "monitors",
+      "name": "Monitor Specification Template",
+      "schemaVersion": 1,
+      "isDefault": true,
+      "updatedAt": "2026-11-21T00:00:00.000Z",
+      "fields": [
+        { "key": "screenSize", "label": "Screen Size", "section": "Panel", "type": "text", "required": true, "order": 1 },
+        { "key": "resolution", "label": "Resolution", "section": "Panel", "type": "select", "required": true, "options": ["1920x1080 (FHD)", "2560x1440 (QHD)", "3840x2160 (4K UHD)"], "order": 2 },
+        { "key": "panelType", "label": "Panel Type", "section": "Panel", "type": "select", "required": true, "options": ["IPS", "VA", "OLED"], "order": 3 },
+        { "key": "refreshRate", "label": "Refresh Rate", "section": "Performance", "type": "text", "required": true, "order": 4 },
+        { "key": "connectivity", "label": "Connectivity Ports", "section": "I/O", "type": "text", "required": true, "order": 5 }
+      ]
+    },
+    {
+      "id": "tpl-components",
+      "categorySlug": "components",
+      "name": "PC Component Specification Template",
+      "schemaVersion": 1,
+      "isDefault": true,
+      "updatedAt": "2026-11-21T00:00:00.000Z",
+      "fields": [
+        { "key": "componentType", "label": "Component Type", "section": "General", "type": "select", "required": true, "options": ["Processor", "RAM", "NVMe SSD", "Motherboard", "Graphics Card", "PSU"], "order": 1 },
+        { "key": "interfaceSocket", "label": "Socket / Interface", "section": "Compatibility", "type": "text", "required": true, "order": 2 },
+        { "key": "capacityOrSpeed", "label": "Capacity / Clock Speed", "section": "Performance", "type": "text", "required": true, "order": 3 },
+        { "key": "tdpOrPower", "label": "TDP / Voltage", "section": "Power", "type": "text", "required": false, "order": 4 }
+      ]
+    },
+    {
+      "id": "tpl-accessories",
+      "categorySlug": "accessories",
+      "name": "Accessories & Peripherals Template",
+      "schemaVersion": 1,
+      "isDefault": true,
+      "updatedAt": "2026-11-21T00:00:00.000Z",
+      "fields": [
+        { "key": "connectivity", "label": "Connectivity", "section": "Interface", "type": "select", "required": true, "options": ["Bluetooth + 2.4GHz Wireless", "Wired USB-C", "Wired USB-A"], "order": 1 },
+        { "key": "compatibility", "label": "OS Compatibility", "section": "General", "type": "text", "required": true, "order": 2 },
+        { "key": "batteryLife", "label": "Battery / Power", "section": "Power", "type": "text", "required": false, "order": 3 }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-dell-inspiron-14",
+      "sku": "SC-LAP-DELL-5440",
+      "slug": "dell-inspiron-14-pro-intel-core-i5",
+      "name": "Dell Inspiron 14 Pro (13th Gen Core i5)",
+      "shortDescription": "Lightweight brushed-aluminum 14-inch business laptop with FHD+ anti-glare IPS panel and backlit keyboard.",
+      "fullDescription": "Engineered for daily professional workflows, accounting, software development, and university coursework. Features a solid aluminum top cover, dual-channel high-speed memory, PCIe Gen4 NVMe storage, and comprehensive USB-C charging support with 1-year Dell Onsite India Warranty.",
+      "categorySlug": "laptops",
+      "brandSlug": "dell",
+      "modelNumber": "INSP-5440-IN",
+      "tags": ["laptop", "business", "ultrabook", "intel", "student"],
+      "status": "published",
+      "featured": true,
+      "isDeal": true,
+      "isBestSeller": true,
+      "warrantySummary": "1 Year Dell Onsite India Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 1540,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "processor": "Intel Core i5-1340P (12 Cores, up to 4.6 GHz)",
+        "processorGen": "13th Generation",
+        "ram": "16GB LPDDR5",
+        "storage": "512GB NVMe SSD",
+        "graphics": "Intel Iris Xe Graphics",
+        "displaySize": "14-inch FHD+ (1920x1200) Anti-Glare IPS",
+        "battery": "54Wh 4-Cell with 65W ExpressCharge",
+        "operatingSystem": "Windows 11 Home"
+      },
+      "images": [
+        {
+          "id": "img-dell-1",
+          "url": "/src/assets/images/product_ultrabook_silver_1795331319374.jpg",
+          "alt": "Dell Inspiron 14 Pro brushed silver aluminum laptop",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-dell-16-512",
+          "sku": "SC-LAP-DELL-5440-16-512",
+          "label": "16GB RAM · 512GB SSD · Platinum Silver",
+          "attributes": { "RAM": "16GB", "Storage": "512GB SSD", "Color": "Platinum Silver" },
+          "mrpPaise": 7299900,
+          "sellingPricePaise": 6199900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 9,
+          "lowStockThreshold": 3
+        },
+        {
+          "id": "var-dell-16-1tb",
+          "sku": "SC-LAP-DELL-5440-16-1TB",
+          "label": "16GB RAM · 1TB SSD · Platinum Silver",
+          "attributes": { "RAM": "16GB", "Storage": "1TB SSD", "Color": "Platinum Silver" },
+          "mrpPaise": 7999900,
+          "sellingPricePaise": 6749900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 2,
+          "lowStockThreshold": 3
+        }
+      ]
+    },
+    {
+      "id": "prod-asus-rog-creator-15",
+      "sku": "SC-LAP-ASUS-CR15",
+      "slug": "asus-vivobook-pro-15-rtx-4060",
+      "name": "ASUS ProArt StudioBook 15 (RTX 4060)",
+      "shortDescription": "Matte graphite creator & engineering laptop with RTX 4060 8GB GPU and 144Hz sRGB-calibrated display.",
+      "fullDescription": "Built for CAD engineers, video editors, 3D rendering, and high-framerate gaming. Dual-fan thermal architecture maintains sustained performance under prolonged workloads. Includes pre-installed Windows 11 Home and MUX Switch.",
+      "categorySlug": "laptops",
+      "brandSlug": "asus",
+      "modelNumber": "ASUS-PA15-4060",
+      "tags": ["laptop", "gaming", "creator", "rtx", "cad"],
+      "status": "published",
+      "featured": true,
+      "isDeal": true,
+      "isBestSeller": true,
+      "warrantySummary": "1 Year ASUS Pick-up & Drop Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 2100,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "processor": "Intel Core i7-13700H (14 Cores, up to 5.0 GHz)",
+        "processorGen": "13th Generation",
+        "ram": "16GB DDR4",
+        "storage": "1TB NVMe SSD",
+        "graphics": "NVIDIA GeForce RTX 4060 8GB GDDR6",
+        "displaySize": "15.6-inch QHD 144Hz 100% sRGB IPS",
+        "battery": "76Wh 4-Cell Li-Ion",
+        "operatingSystem": "Windows 11 Home"
+      },
+      "images": [
+        {
+          "id": "img-asus-1",
+          "url": "/src/assets/images/product_gaming_laptop_dark_1795331317921.jpg",
+          "alt": "ASUS ProArt StudioBook 15 matte graphite creator laptop",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-asus-16-1tb",
+          "sku": "SC-LAP-ASUS-CR15-16-1TB",
+          "label": "16GB RAM · 1TB SSD · Matte Graphite",
+          "attributes": { "RAM": "16GB", "Storage": "1TB SSD", "Color": "Matte Graphite" },
+          "mrpPaise": 13499900,
+          "sellingPricePaise": 11299900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 4,
+          "lowStockThreshold": 2
+        },
+        {
+          "id": "var-asus-32-1tb",
+          "sku": "SC-LAP-ASUS-CR15-32-1TB",
+          "label": "32GB RAM · 1TB SSD · Matte Graphite",
+          "attributes": { "RAM": "32GB", "Storage": "1TB SSD", "Color": "Matte Graphite" },
+          "mrpPaise": 14699900,
+          "sellingPricePaise": 12499900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 1,
+          "lowStockThreshold": 2
+        }
+      ]
+    },
+    {
+      "id": "prod-lenovo-thinkbook-14",
+      "sku": "SC-LAP-LEN-TB14",
+      "slug": "lenovo-thinkbook-14-g6-ryzen-5",
+      "name": "Lenovo ThinkBook 14 Gen 6 (Ryzen 5)",
+      "shortDescription": "Durable business notebook with fingerprint reader, spill-resistant keyboard, and expandable RAM slot.",
+      "fullDescription": "Tested to MIL-STD-810H durability standards for small businesses, office staff, and college students. Offers Ethernet RJ-45, HDMI 2.1, dual USB-C ports, and rapid charging.",
+      "categorySlug": "laptops",
+      "brandSlug": "lenovo",
+      "modelNumber": "TB14-G6-ABP",
+      "tags": ["laptop", "business", "ryzen", "office"],
+      "status": "published",
+      "featured": false,
+      "isDeal": false,
+      "isBestSeller": true,
+      "warrantySummary": "1 Year Lenovo Premier Onsite Support",
+      "gstRatePercent": 18,
+      "weightGrams": 1450,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "processor": "AMD Ryzen 5 7530U (6 Cores, 12 Threads)",
+        "processorGen": "Ryzen 7000 Series",
+        "ram": "8GB DDR4",
+        "storage": "512GB NVMe SSD",
+        "graphics": "AMD Radeon Integrated Graphics",
+        "displaySize": "14-inch WUXGA (1920x1200) Anti-Glare",
+        "battery": "45Wh Rapid Charge",
+        "operatingSystem": "Windows 11 Home"
+      },
+      "images": [
+        {
+          "id": "img-lenovo-1",
+          "url": "/src/assets/images/product_ultrabook_silver_1795331319374.jpg",
+          "alt": "Lenovo ThinkBook 14 Gen 6 silver laptop",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-lenovo-8-512",
+          "sku": "SC-LAP-LEN-TB14-8-512",
+          "label": "8GB RAM · 512GB SSD · Arctic Grey",
+          "attributes": { "RAM": "8GB", "Storage": "512GB SSD", "Color": "Arctic Grey" },
+          "mrpPaise": 5999900,
+          "sellingPricePaise": 4699900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 0,
+          "lowStockThreshold": 3
+        }
+      ]
+    },
+    {
+      "id": "prod-sarwadnya-workstation-r7",
+      "sku": "SC-DSK-WRK-R7",
+      "slug": "sarwadnya-pro-workstation-ryzen-7-rtx-4060",
+      "name": "Sarwadnya Pro Workstation Tower (Ryzen 7 · RTX 4060)",
+      "shortDescription": "In-house assembled & 24-hour stress-tested desktop PC with airflow mesh chassis, 32GB DDR5, and 1TB Gen4 NVMe.",
+      "fullDescription": "Custom-engineered at our Chalisgaon assembly bench for video production, architectural rendering, software engineering, and modern gaming. Includes tidy cable management, BIOS optimization, and full component-wise GST warranty invoices.",
+      "categorySlug": "desktops",
+      "brandSlug": "sarwadnya-custom",
+      "modelNumber": "SC-WRK-7700X",
+      "tags": ["desktop", "workstation", "custom-pc", "rtx", "ryzen"],
+      "status": "published",
+      "featured": true,
+      "isDeal": false,
+      "isBestSeller": true,
+      "warrantySummary": "3 Years Component Warranty + 1 Year Sarwadnya Assembly Support",
+      "gstRatePercent": 18,
+      "weightGrams": 11200,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "processor": "AMD Ryzen 7 7700X (8 Cores / 16 Threads, 5.4GHz)",
+        "motherboard": "MSI PRO B650M-A WiFi DDR5",
+        "ram": "32GB (2x16GB) Corsair Vengeance DDR5 6000MHz",
+        "storage": "1TB Samsung 990 PRO PCIe 4.0 NVMe SSD",
+        "graphicsCard": "NVIDIA GeForce RTX 4060 8GB OC",
+        "powerSupply": "650W 80+ Gold Modular PSU",
+        "cabinet": "High-Airflow Matte Charcoal Tempered Glass Mid-Tower",
+        "cooling": "Dual-Tower Silent Air Cooler + 4x 120mm PWM Fans"
+      },
+      "images": [
+        {
+          "id": "img-desk-1",
+          "url": "/src/assets/images/product_desktop_workstation_1795331319566.jpg",
+          "alt": "Sarwadnya Pro Workstation matte charcoal desktop PC tower",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-wrk-32-1tb",
+          "sku": "SC-DSK-WRK-R7-32-1TB",
+          "label": "32GB DDR5 · 1TB NVMe · RTX 4060",
+          "attributes": { "RAM": "32GB DDR5", "Storage": "1TB NVMe", "GPU": "RTX 4060" },
+          "mrpPaise": 12499900,
+          "sellingPricePaise": 10899900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 5,
+          "lowStockThreshold": 2
+        }
+      ]
+    },
+    {
+      "id": "prod-lg-ultrafine-27-4k",
+      "sku": "SC-MON-LG-27UP850",
+      "slug": "lg-ultrafine-27-4k-uhd-ips-usb-c",
+      "name": "LG UltraFine 27-inch 4K UHD IPS Monitor",
+      "shortDescription": "Factory-calibrated 27-inch 4K IPS display with 95% DCI-P3 coverage and single-cable 90W USB-C power delivery.",
+      "fullDescription": "Ideal companion for MacBooks and Windows ultrabooks. Features ergonomic height, tilt, and pivot adjustments, HDR400 certification, hardware calibration support, and dual HDMI + DisplayPort + USB-C inputs.",
+      "categorySlug": "monitors",
+      "brandSlug": "lg",
+      "modelNumber": "27UP850N-W",
+      "tags": ["monitor", "4k", "ips", "usb-c", "creator"],
+      "status": "published",
+      "featured": true,
+      "isDeal": true,
+      "isBestSeller": false,
+      "warrantySummary": "3 Years LG India Onsite Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 5900,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "screenSize": "27-inch (68.5 cm)",
+        "resolution": "3840x2160 (4K UHD)",
+        "panelType": "IPS",
+        "refreshRate": "60Hz (5ms GtG)",
+        "connectivity": "USB-C (90W PD), 2x HDMI 2.0, DisplayPort 1.4, 2x USB 3.0"
+      },
+      "images": [
+        {
+          "id": "img-mon-1",
+          "url": "/src/assets/images/product_monitor_ips_1795331318910.jpg",
+          "alt": "LG UltraFine 27-inch 4K UHD IPS monitor on aluminum stand",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-lg-27-4k",
+          "sku": "SC-MON-LG-27UP850-STD",
+          "label": "27-inch 4K UHD · Silver Ergonomic Stand",
+          "attributes": { "Size": "27-inch", "Finish": "Silver Aluminum" },
+          "mrpPaise": 4899900,
+          "sellingPricePaise": 3849900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 7,
+          "lowStockThreshold": 3
+        }
+      ]
+    },
+    {
+      "id": "prod-samsung-990-pro-ssd",
+      "sku": "SC-CMP-SAM-990P",
+      "slug": "samsung-990-pro-pcie-4-nvme-ssd",
+      "name": "Samsung 990 PRO PCIe 4.0 NVMe M.2 SSD",
+      "shortDescription": "Flagship sequential read speeds up to 7,450 MB/s with nickel-coated thermal controller for laptops & desktops.",
+      "fullDescription": "Dramatically reduces boot times, large project loads, and 4K video scrubbing latency. Compatible with modern laptops, desktop motherboards, and PlayStation 5 expansion slots.",
+      "categorySlug": "components",
+      "brandSlug": "samsung",
+      "modelNumber": "MZ-V9P1T0BW",
+      "tags": ["ssd", "nvme", "storage", "upgrade"],
+      "status": "published",
+      "featured": true,
+      "isDeal": false,
+      "isBestSeller": true,
+      "warrantySummary": "5 Years Samsung India Limited Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 45,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "componentType": "NVMe SSD",
+        "interfaceSocket": "PCIe Gen 4.0 x4, NVMe 2.0, M.2 (2280)",
+        "capacityOrSpeed": "Up to 7,450 MB/s Read / 6,900 MB/s Write",
+        "tdpOrPower": "5.4W Average Active"
+      },
+      "images": [
+        {
+          "id": "img-ssd-1",
+          "url": "/src/assets/images/product_pc_components_1795331326162.jpg",
+          "alt": "Samsung 990 PRO NVMe M.2 SSD and PC hardware components",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-ssd-1tb",
+          "sku": "SC-CMP-SAM-990P-1TB",
+          "label": "1TB NVMe M.2 2280",
+          "attributes": { "Capacity": "1TB" },
+          "mrpPaise": 1499900,
+          "sellingPricePaise": 989900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 14,
+          "lowStockThreshold": 4
+        },
+        {
+          "id": "var-ssd-2tb",
+          "sku": "SC-CMP-SAM-990P-2TB",
+          "label": "2TB NVMe M.2 2280",
+          "attributes": { "Capacity": "2TB" },
+          "mrpPaise": 2599900,
+          "sellingPricePaise": 1799900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 2,
+          "lowStockThreshold": 4
+        }
+      ]
+    },
+    {
+      "id": "prod-corsair-ddr5-32gb",
+      "sku": "SC-CMP-COR-DDR5",
+      "slug": "corsair-vengeance-32gb-ddr5-6000",
+      "name": "Corsair Vengeance 32GB (2x16GB) DDR5 6000MHz",
+      "shortDescription": "Low-profile aluminum heatspreader DDR5 desktop memory kit supporting Intel XMP 3.0 & AMD EXPO.",
+      "fullDescription": "Hand-sorted tightly screened memory chips with onboard voltage regulation for stable high-frequency workstation and gaming builds.",
+      "categorySlug": "components",
+      "brandSlug": "corsair",
+      "modelNumber": "CMK32GX5M2E6000C36",
+      "tags": ["ram", "ddr5", "memory", "upgrade"],
+      "status": "published",
+      "featured": false,
+      "isDeal": true,
+      "isBestSeller": false,
+      "warrantySummary": "Limited Lifetime Warranty via Corsair India",
+      "gstRatePercent": 18,
+      "weightGrams": 120,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "componentType": "RAM",
+        "interfaceSocket": "288-Pin DDR5 UDIMM",
+        "capacityOrSpeed": "32GB (2x16GB) · 6000MT/s CL36",
+        "tdpOrPower": "1.35V"
+      },
+      "images": [
+        {
+          "id": "img-ram-1",
+          "url": "/src/assets/images/product_pc_components_1795331326162.jpg",
+          "alt": "Corsair Vengeance DDR5 memory kit",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-ram-32",
+          "sku": "SC-CMP-COR-DDR5-32",
+          "label": "32GB (2x16GB) · 6000MHz · Black",
+          "attributes": { "Capacity": "32GB", "Speed": "6000MHz" },
+          "mrpPaise": 1399900,
+          "sellingPricePaise": 1029900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 11,
+          "lowStockThreshold": 3
+        }
+      ]
+    },
+    {
+      "id": "prod-logitech-mx-combo",
+      "sku": "SC-ACC-LOG-MXPRO",
+      "slug": "logitech-mx-mechanical-mini-and-mx-master-bundle",
+      "name": "Wireless Mechanical Keyboard & Ergonomic Mouse Bundle",
+      "shortDescription": "Tactile low-profile 75% wireless mechanical keyboard paired with sculpted multi-device productivity mouse.",
+      "fullDescription": "Switch seamlessly across up to 3 devices (Windows, macOS, Linux, or Android) via Bluetooth Low Energy or Logi Bolt receiver. USB-C rechargeable with smart proximity backlighting.",
+      "categorySlug": "accessories",
+      "brandSlug": "logitech",
+      "modelNumber": "MX-DESK-PRO-IN",
+      "tags": ["keyboard", "mouse", "wireless", "mechanical", "accessories"],
+      "status": "published",
+      "featured": true,
+      "isDeal": false,
+      "isBestSeller": true,
+      "warrantySummary": "1 Year Logitech India Hardware Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 920,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "connectivity": "Bluetooth + 2.4GHz Wireless",
+        "compatibility": "Windows 10/11, macOS, Linux, ChromeOS",
+        "batteryLife": "Up to 15 days backlit / 70 days mouse per charge"
+      },
+      "images": [
+        {
+          "id": "img-acc-1",
+          "url": "/src/assets/images/product_peripherals_combo_1795331319224.jpg",
+          "alt": "Matte slate wireless mechanical keyboard and ergonomic mouse combo",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-mx-graphite",
+          "sku": "SC-ACC-LOG-MXPRO-GR",
+          "label": "Tactile Quiet Switches · Matte Slate",
+          "attributes": { "Switches": "Tactile Quiet", "Color": "Matte Slate" },
+          "mrpPaise": 2299500,
+          "sellingPricePaise": 1849900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 8,
+          "lowStockThreshold": 3
+        }
+      ]
+    },
+    {
+      "id": "prod-hp-elitebook-draft",
+      "sku": "SC-LAP-HP-EB840",
+      "slug": "hp-elitebook-840-g10-upcoming",
+      "name": "HP EliteBook 840 G10 (Draft — Upcoming Stock)",
+      "shortDescription": "Enterprise aluminum notebook with HP Wolf Security and 5MP conference camera (pending final pricing verification).",
+      "fullDescription": "Draft catalogue entry prepared for upcoming Chalisgaon branch shipment. Not yet visible to public shoppers until published by an authorized product manager.",
+      "categorySlug": "laptops",
+      "brandSlug": "hp",
+      "modelNumber": "HP-840-G10",
+      "tags": ["laptop", "enterprise", "draft"],
+      "status": "draft",
+      "featured": false,
+      "isDeal": false,
+      "isBestSeller": false,
+      "warrantySummary": "3 Years HP India Next-Business-Day Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 1360,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "processor": "Intel Core i7-1355U",
+        "processorGen": "13th Generation",
+        "ram": "16GB LPDDR5",
+        "storage": "512GB NVMe SSD",
+        "graphics": "Intel Iris Xe Graphics",
+        "displaySize": "14-inch WUXGA IPS 400 nits",
+        "operatingSystem": "Windows 11 Pro"
+      },
+      "images": [
+        {
+          "id": "img-hp-1",
+          "url": "/src/assets/images/product_ultrabook_silver_1795331319374.jpg",
+          "alt": "HP EliteBook 840 G10 silver business laptop",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-hp-16-512",
+          "sku": "SC-LAP-HP-EB840-16-512",
+          "label": "16GB RAM · 512GB SSD · Natural Silver",
+          "attributes": { "RAM": "16GB", "Storage": "512GB SSD" },
+          "mrpPaise": 11999900,
+          "sellingPricePaise": 10499900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 3,
+          "lowStockThreshold": 2
+        }
+      ]
+    },
+    {
+      "id": "prod-amd-ryzen-legacy-archived",
+      "sku": "SC-CMP-AMD-5600X",
+      "slug": "amd-ryzen-5-5600x-legacy-box",
+      "name": "AMD Ryzen 5 5600X Desktop Processor (Archived Example)",
+      "shortDescription": "6-core AM4 desktop processor retained in archived state to demonstrate catalogue lifecycle & historical order integrity.",
+      "fullDescription": "Previous generation AM4 processor kept archived in the catalogue so historical customer invoices remain accurate without cluttering the active storefront.",
+      "categorySlug": "components",
+      "brandSlug": "amd",
+      "modelNumber": "100-100000065BOX",
+      "tags": ["processor", "cpu", "am4"],
+      "status": "archived",
+      "featured": false,
+      "isDeal": false,
+      "isBestSeller": false,
+      "warrantySummary": "3 Years AMD India Warranty",
+      "gstRatePercent": 18,
+      "weightGrams": 320,
+      "specTemplateVersion": 1,
+      "specifications": {
+        "componentType": "Processor",
+        "interfaceSocket": "AM4",
+        "capacityOrSpeed": "6 Cores / 12 Threads · Up to 4.6 GHz",
+        "tdpOrPower": "65W"
+      },
+      "images": [
+        {
+          "id": "img-amd-1",
+          "url": "/src/assets/images/product_pc_components_1795331326162.jpg",
+          "alt": "AMD Ryzen desktop processor",
+          "isPrimary": true,
+          "order": 1
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-amd-5600x",
+          "sku": "SC-CMP-AMD-5600X-BOX",
+          "label": "Boxed Processor with Wraith Stealth Cooler",
+          "attributes": { "Socket": "AM4" },
+          "mrpPaise": 1899900,
+          "sellingPricePaise": 1249900,
+          "promoPricePaise": null,
+          "active": true,
+          "initialStock": 0,
+          "lowStockThreshold": 2
+        }
+      ]
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "cmp-laptop-fest",
+      "name": "Chalisgaon Tech Upgrade — 5% OFF Laptops",
+      "description": "Automatic 5% promotional price reduction on all eligible laptops (capped at ₹4,000).",
+      "discountType": "percentage",
+      "discountValue": 5,
+      "maxDiscountPaise": 400000,
+      "scope": "category",
+      "targetSlugs": ["laptops"],
+      "priority": 20,
+      "stackable": false,
+      "active": true,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "redemptionCount": 14,
+      "redemptionLimit": 500
+    },
+    {
+      "id": "cmp-monitor-flat",
+      "name": "Creator Display Offer — ₹1,500 OFF Monitors",
+      "description": "Instant ₹1,500 savings on 4K and QHD IPS displays.",
+      "discountType": "fixed",
+      "discountValue": 150000,
+      "maxDiscountPaise": 150000,
+      "scope": "category",
+      "targetSlugs": ["monitors"],
+      "priority": 15,
+      "stackable": false,
+      "active": true,
+      "startsAt": "2026-01-01T00:00:00.000Z",
+      "endsAt": "2027-12-31T23:59:59.000Z",
+      "redemptionCount": 6,
+      "redemptionLimit": 200
+    }
+  ],
+  "coupons": [
+    {
+      "id": "cpn-welcome500",
+      "code": "WELCOME500",
+      "description": "Flat ₹500 off on orders above ₹10,000",
+      "discountType": "fixed",
+      "discountValue": 50000,
+      "minOrderPaise": 1000000,
+      "maxDiscountPaise": 50000,
+      "categorySlugs": [],
+      "newCustomerOnly": false,
+      "totalRedemptionLimit": 500,
+      "perCustomerLimit": 2,
+      "redemptionCount": 3,
+      "active": true,
+      "expiresAt": "2027-12-31T23:59:59.000Z"
+    },
+    {
+      "id": "cpn-sarwadnya10",
+      "code": "SARWADNYA10",
+      "description": "10% off up to ₹2,500 on orders above ₹20,000",
+      "discountType": "percentage",
+      "discountValue": 10,
+      "minOrderPaise": 2000000,
+      "maxDiscountPaise": 250000,
+      "categorySlugs": [],
+      "newCustomerOnly": false,
+      "totalRedemptionLimit": 200,
+      "perCustomerLimit": 1,
+      "redemptionCount": 1,
+      "active": true,
+      "expiresAt": "2027-12-31T23:59:59.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "productId": "prod-dell-inspiron-14",
+      "customerId": "usr-demo-customer",
+      "customerName": "Prashant Deshmukh",
+      "rating": 5,
+      "title": "Clean GST invoice and fast local delivery in Chalisgaon",
+      "comment": "Picked up the 16GB/512GB variant for office accounting work. Sealed box, proper Dell warranty registration, and helpful setup guidance from the team.",
+      "verifiedPurchase": true,
+      "approved": true,
+      "createdAt": "2026-11-10T10:30:00.000Z"
+    },
+    {
+      "id": "rev-2",
+      "productId": "prod-sarwadnya-workstation-r7",
+      "customerId": "usr-demo-customer",
+      "customerName": "Snehal Kulkarni",
+      "rating": 5,
+      "title": "Silent cooling and spotless cable routing",
+      "comment": "Using this Ryzen 7 workstation daily for AutoCAD and Premiere Pro. Thermals stay well under 72°C even on 4K exports.",
+      "verifiedPurchase": true,
+      "approved": true,
+      "createdAt": "2026-11-14T15:20:00.000Z"
+    },
+    {
+      "id": "rev-3",
+      "productId": "prod-lg-ultrafine-27-4k",
+      "customerId": "usr-demo-customer",
+      "customerName": "Rohit Patil",
+      "rating": 4,
+      "title": "Single USB-C cable powers my laptop cleanly",
+      "comment": "Text sharpness at 4K is fantastic for coding. Stand height adjustment feels sturdy and zero dead pixels out of the box.",
+      "verifiedPurchase": true,
+      "approved": true,
+      "createdAt": "2026-11-18T11:45:00.000Z"
+    }
+  ]
+}

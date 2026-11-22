@@ -1,0 +1,274 @@
+{
+  "configId": "sarwadnya-computer",
+  "businessName": "Sarwadnya Computer",
+  "tagline": "Genuine Laptops, Custom Desktops & Precision Hardware",
+  "currency": "INR",
+  "currencySymbol": "₹",
+  "locale": "en-IN",
+  "logoUrl": "/brand/sarwadnya-computer/logo.svg",
+  "logoDarkUrl": "/brand/sarwadnya-computer/logo-dark.svg",
+  "logoMarkUrl": "/brand/sarwadnya-computer/logo-mark.svg",
+  "faviconUrl": "/brand/sarwadnya-computer/favicon.svg",
+  "announcementText": "Free insured local delivery in Chalisgaon on orders above ₹25,000 · Razorpay Test Mode Active",
+  "announcementEnabled": true,
+  "branch": {
+    "branchId": "chalisgaon-main",
+    "branchName": "Sarwadnya Computer — Main Branch",
+    "city": "Chalisgaon",
+    "state": "Maharashtra",
+    "country": "India",
+    "addressPlaceholder": "[UNVERIFIED PLACEHOLDER] Main Road Commercial Complex, Chalisgaon, Dist. Jalgaon, Maharashtra 424101",
+    "phonePlaceholder": "[UNVERIFIED PLACEHOLDER] +91-00000-00000",
+    "emailPlaceholder": "[UNVERIFIED PLACEHOLDER] support@sarwadnyacomputer.example",
+    "hoursPlaceholder": "[UNVERIFIED PLACEHOLDER] Mon–Sat: 10:00 AM – 8:30 PM (Sunday Closed)",
+    "gstPlaceholder": "[UNVERIFIED PLACEHOLDER] 27XXXXX0000X1Z5",
+    "verified": false
+  },
+  "socialLinks": {
+    "instagram": "https://instagram.com/sarwadnya-placeholder",
+    "facebook": "https://facebook.com/sarwadnya-placeholder",
+    "youtube": "https://youtube.com/@sarwadnya-placeholder",
+    "whatsapp": "https://wa.me/910000000000"
+  },
+  "theme": {
+    "activePresetId": "sarwadnya-royal-blue",
+    "published": {
+      "primary": "#1E3A8A",
+      "secondary": "#0F172A",
+      "accent": "#0284C7",
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "text": "#0F172A",
+      "textMuted": "#475569",
+      "buttonBg": "#1E3A8A",
+      "buttonText": "#FFFFFF",
+      "border": "#E2E8F0",
+      "borderRadius": "balanced"
+    },
+    "draft": null,
+    "presets": [
+      {
+        "id": "sarwadnya-royal-blue",
+        "name": "Sarwadnya Royal Blue",
+        "description": "Recommended trustworthy computer retail palette: deep royal navy primary, crisp white surfaces, cool slate neutral canvas, and restrained cyan-blue accents.",
+        "recommended": true,
+        "tokens": {
+          "primary": "#1E3A8A",
+          "secondary": "#0F172A",
+          "accent": "#0284C7",
+          "background": "#F8FAFC",
+          "surface": "#FFFFFF",
+          "text": "#0F172A",
+          "textMuted": "#475569",
+          "buttonBg": "#1E3A8A",
+          "buttonText": "#FFFFFF",
+          "border": "#E2E8F0",
+          "borderRadius": "balanced"
+        }
+      },
+      {
+        "id": "cobalt-precision",
+        "name": "Cobalt Precision",
+        "description": "High-contrast engineering blue paired with bright alpine white surfaces for sharp hardware presentation.",
+        "tokens": {
+          "primary": "#1D4ED8",
+          "secondary": "#1E293B",
+          "accent": "#0EA5E9",
+          "background": "#F1F5F9",
+          "surface": "#FFFFFF",
+          "text": "#0F172A",
+          "textMuted": "#475569",
+          "buttonBg": "#1D4ED8",
+          "buttonText": "#FFFFFF",
+          "border": "#CBD5E1",
+          "borderRadius": "sharp"
+        }
+      },
+      {
+        "id": "slate-graphite",
+        "name": "Graphite Studio",
+        "description": "Architectural charcoal primary with restrained steel-blue accents for boutique workstation retailers.",
+        "tokens": {
+          "primary": "#18181B",
+          "secondary": "#27272A",
+          "accent": "#2563EB",
+          "background": "#FAFAFA",
+          "surface": "#FFFFFF",
+          "text": "#18181B",
+          "textMuted": "#52525B",
+          "buttonBg": "#18181B",
+          "buttonText": "#FFFFFF",
+          "border": "#E4E4E7",
+          "borderRadius": "sharp"
+        }
+      },
+      {
+        "id": "teal-circuit",
+        "name": "Deep Teal Circuit",
+        "description": "Calm technical forest-teal identity with crisp cool-white cards and slate typography.",
+        "tokens": {
+          "primary": "#0F766E",
+          "secondary": "#134E4A",
+          "accent": "#0284C7",
+          "background": "#F8FAFC",
+          "surface": "#FFFFFF",
+          "text": "#0F172A",
+          "textMuted": "#475569",
+          "buttonBg": "#0F766E",
+          "buttonText": "#FFFFFF",
+          "border": "#E2E8F0",
+          "borderRadius": "balanced"
+        }
+      }
+    ],
+    "updatedAt": "2026-11-21T00:00:00.000Z"
+  },
+  "homepageSections": [
+    {
+      "id": "sec-hero",
+      "type": "hero",
+      "label": "Hero Showcase",
+      "title": "Workstations & Laptops Built for Reliability",
+      "subtitle": "Authorized hardware, transparent GST invoicing, and dedicated local support in Chalisgaon.",
+      "visible": true,
+      "order": 1
+    },
+    {
+      "id": "sec-categories",
+      "type": "categories",
+      "label": "Shop by Category",
+      "title": "Browse by Category",
+      "subtitle": "Curated systems and verified components for business, study, and creative production.",
+      "visible": true,
+      "order": 2
+    },
+    {
+      "id": "sec-featured",
+      "type": "featured_products",
+      "label": "Featured Hardware",
+      "title": "Featured Systems & Hardware",
+      "subtitle": "Hand-picked configurations with live branch stock and manufacturer warranty.",
+      "visible": true,
+      "order": 3
+    },
+    {
+      "id": "sec-deals",
+      "type": "todays_deals",
+      "label": "Active Offers & Deals",
+      "title": "Current Store Offers",
+      "subtitle": "Transparent MRP and campaign savings calculated directly at checkout.",
+      "visible": true,
+      "order": 4
+    },
+    {
+      "id": "sec-why",
+      "type": "why_shop_with_us",
+      "label": "Why Shop With Us",
+      "title": "Why Customers Choose Sarwadnya Computer",
+      "subtitle": "Local hardware expertise backed by proper GST billing and genuine warranty coverage.",
+      "visible": true,
+      "order": 5
+    },
+    {
+      "id": "sec-reviews",
+      "type": "reviews",
+      "label": "Customer Reviews",
+      "title": "Verified Buyer Feedback",
+      "subtitle": "Real feedback from customers across Chalisgaon and Jalgaon district.",
+      "visible": true,
+      "order": 6
+    },
+    {
+      "id": "sec-branch",
+      "type": "branch_contact",
+      "label": "Branch & Contact",
+      "title": "Visit Our Chalisgaon Store",
+      "subtitle": "Hands-on product demonstrations, custom build consultations, and warranty guidance.",
+      "visible": true,
+      "order": 7
+    }
+  ],
+  "heroSlides": [
+    {
+      "id": "slide-1",
+      "kicker": "Chalisgaon Main Branch · Genuine GST Billing",
+      "headline": "Precision Laptops & Custom Workstations for Every Workload",
+      "description": "Explore verified configurations from Dell, HP, Lenovo, ASUS, AMD, and Intel with live inventory reservation and pan-India insured dispatch.",
+      "ctaLabel": "Explore Catalogue",
+      "ctaCategory": "all",
+      "imageUrl": "/src/assets/images/hero_sarwadnya_workstation_1795331319087.jpg"
+    },
+    {
+      "id": "slide-2",
+      "kicker": "Creator & Engineering Series",
+      "headline": "High-Refresh Displays & RTX Performance Laptops",
+      "description": "Compare detailed hardware specifications, multiple RAM/SSD variants, and transparent manufacturer warranties before you buy.",
+      "ctaLabel": "Shop Laptops",
+      "ctaCategory": "laptops",
+      "imageUrl": "/src/assets/images/product_gaming_laptop_dark_1795331317921.jpg"
+    }
+  ],
+  "pricingSettings": {
+    "showMrp": true,
+    "showStrikethrough": true,
+    "showDiscountPercent": true,
+    "showSavingsAmount": true,
+    "taxInclusiveLabel": "Inclusive of all taxes (GST invoice provided)",
+    "promotionRuleMode": "highest_discount",
+    "defaultGstRatePercent": 18,
+    "freeShippingThresholdPaise": 2500000,
+    "flatShippingFeePaise": 24900
+  },
+  "inventorySettings": {
+    "branchId": "chalisgaon-main",
+    "showExactStockToCustomer": false,
+    "reservationTtlMinutes": 15,
+    "lowStockLabel": "Limited Stock",
+    "inStockLabel": "In Stock",
+    "outOfStockLabel": "Out of Stock",
+    "codReserveOnPlacement": true
+  },
+  "features": {
+    "platformAllowed": {
+      "wishlist": true,
+      "customerReviews": true,
+      "productComparison": true,
+      "pcBuilder": true,
+      "repairBooking": true,
+      "refurbishedProducts": true,
+      "quotationSystem": true,
+      "warrantyManagement": true,
+      "loyaltyProgram": false,
+      "notifyMeWhenAvailable": true,
+      "bulkEnquiries": true,
+      "advancedAnalytics": true
+    },
+    "shopEnabled": {
+      "wishlist": true,
+      "customerReviews": true,
+      "productComparison": false,
+      "pcBuilder": false,
+      "repairBooking": false,
+      "refurbishedProducts": false,
+      "quotationSystem": false,
+      "warrantyManagement": false,
+      "loyaltyProgram": false,
+      "notifyMeWhenAvailable": false,
+      "bulkEnquiries": false,
+      "advancedAnalytics": false
+    }
+  },
+  "integrations": {
+    "paymentMode": "razorpay_test_simulator",
+    "codEnabled": true,
+    "shippingMode": "mock_adapter",
+    "mediaMode": "local_assets",
+    "googleSignInEnabled": false
+  },
+  "policies": {
+    "returnPolicy": "[PLACEHOLDER POLICY] 7-day replacement for transit damage or dead-on-arrival sealed hardware. Returned items undergo physical inspection before restock or refund.",
+    "warrantyPolicy": "[PLACEHOLDER POLICY] All new products carry official manufacturer India warranty with Sarwadnya Computer GST tax invoice.",
+    "shippingPolicy": "[PLACEHOLDER POLICY] Orders confirmed before 4:00 PM IST dispatch next business day from our Chalisgaon branch."
+  },
+  "updatedAt": "2026-11-21T00:00:00.000Z"
+}

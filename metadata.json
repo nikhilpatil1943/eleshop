@@ -1,0 +1,8 @@
+{
+  "name": "Sarwadnya Computer Commerce Platform",
+  "description": "Configuration-driven MERN e-commerce platform with Customer Storefront, Shop Admin Portal, and Platform Super-Admin Portal for computer and electronics retail.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
