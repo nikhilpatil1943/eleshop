@@ -732,20 +732,40 @@ export const AdminStorefrontAndFeaturesPanel: React.FC = () => {
 
 // ==================== ENQUIRIES & STAFF RBAC PANEL ====================
 
-export const AdminEnquiriesAndStaffPanel: React.FC = () => {
+const ASSIGNABLE_ROLES: Array<{ value: UserRole; label: string }> = [
+  { value: 'owner', label: 'Owner' },
+  { value: 'admin', label: 'Shop Admin' },
+  { value: 'product_manager', label: 'Product Manager' },
+  { value: 'inventory_manager', label: 'Inventory Manager' },
+  { value: 'order_manager', label: 'Order Manager' },
+  { value: 'content_manager', label: 'Content Manager' },
+  { value: 'staff', label: 'Branch Staff' },
+];
+
+export const AdminEnquiriesAndStaffPanel: React.FC<{ staffOnly?: boolean }> = ({
+  staffOnly = false,
+}) => {
   const { showToast } = useCart();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [users, setUsers] = useState<UserPublic[]>([]);
   const [staffForm, setStaffForm] = useState({
     name: '',
+    username: '',
     email: '',
     password: '',
     role: 'product_manager' as UserRole,
+    mustChangePassword: true,
   });
+  const [resetTargetId, setResetTargetId] = useState<string | null>(null);
+  const [tempPassword, setTempPassword] = useState('');
 
   const loadData = async () => {
     const [eRes, uRes] = await Promise.all([
-      apiRequest<{ enquiries: Enquiry[] }>('/api/v1/admin/enquiries'),
+      staffOnly
+        ? Promise.resolve({ enquiries: [] as Enquiry[] })
+        : apiRequest<{ enquiries: Enquiry[] }>('/api/v1/admin/enquiries').catch(() => ({
+            enquiries: [] as Enquiry[],
+          })),
       apiRequest<{ users: UserPublic[] }>('/api/v1/admin/users').catch(() => ({ users: [] })),
     ]);
     setEnquiries(eRes.enquiries);
@@ -754,6 +774,7 @@ export const AdminEnquiriesAndStaffPanel: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAddStaff = async (e: React.FormEvent) => {
@@ -761,13 +782,62 @@ export const AdminEnquiriesAndStaffPanel: React.FC = () => {
     try {
       await apiRequest('/api/v1/auth/staff', {
         method: 'POST',
-        body: staffForm,
+        body: {
+          name: staffForm.name,
+          username: staffForm.username.trim() || undefined,
+          email: staffForm.email,
+          password: staffForm.password,
+          role: staffForm.role,
+          mustChangePassword: staffForm.mustChangePassword,
+        },
       });
-      setStaffForm({ name: '', email: '', password: '', role: 'product_manager' });
-      showToast('Role-scoped staff account created');
+      setStaffForm({
+        name: '',
+        username: '',
+        email: '',
+        password: '',
+        role: 'product_manager',
+        mustChangePassword: true,
+      });
+      showToast('Staff account created with role-scoped permissions');
       loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to create staff account');
+    }
+  };
+
+  const handleUpdateStaff = async (
+    targetId: string,
+    patch: { role?: UserRole; isActive?: boolean }
+  ) => {
+    try {
+      await apiRequest(`/api/v1/auth/staff/${targetId}`, {
+        method: 'PATCH',
+        body: patch,
+      });
+      showToast('Staff account updated');
+      loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to update staff account');
+    }
+  };
+
+  const handleIssueTempPassword = async (targetId: string) => {
+    if (tempPassword.length < 8) {
+      showToast('Temporary password must be at least 8 characters.');
+      return;
+    }
+    try {
+      await apiRequest(`/api/v1/auth/staff/${targetId}/reset-password`, {
+        method: 'POST',
+        body: { temporaryPassword: tempPassword },
+      });
+      setResetTargetId(null);
+      setTempPassword('');
+      showToast('Temporary password set; user will be required to change it on next login.');
+      loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to reset password');
     }
   };
 
@@ -775,80 +845,95 @@ export const AdminEnquiriesAndStaffPanel: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-display font-bold text-slate-900">
-          Customer Enquiries &amp; Staff Accounts
+          {staffOnly ? 'Staff & Role Access Control' : 'Customer Enquiries & Staff Accounts'}
         </h1>
         <p className="text-sm text-slate-600">
-          Respond to product/repair enquiries and issue role-restricted staff accounts.
+          {staffOnly
+            ? 'Create staff accounts, edit roles, deactivate access, or issue temporary passwords requiring immediate change.'
+            : 'Respond to product/repair enquiries and manage role-restricted staff accounts.'}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 text-xs">
-          <h2 className="text-sm font-display font-bold text-slate-900">
-            Customer Enquiries ({enquiries.length})
-          </h2>
-          {enquiries.length === 0 ? (
-            <p className="text-slate-500">No enquiries yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {enquiries.map((enq) => (
-                <div key={enq.id} className="py-3 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">{enq.subject}</span>
-                    <select
-                      value={enq.status}
-                      onChange={async (e) => {
-                        await apiRequest(`/api/v1/admin/enquiries/${enq.id}/status`, {
-                          method: 'PATCH',
-                          body: { status: e.target.value },
-                        });
-                        loadData();
-                      }}
-                      className="px-2 py-0.5 border border-slate-300 rounded bg-white"
-                    >
-                      <option value="new">New</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="quoted">Quoted</option>
-                      <option value="resolved">Resolved</option>
-                    </select>
+      <div className={`grid grid-cols-1 ${staffOnly ? '' : 'lg:grid-cols-2'} gap-6`}>
+        {!staffOnly && (
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 text-xs">
+            <h2 className="text-sm font-display font-bold text-slate-900">
+              Customer Enquiries ({enquiries.length})
+            </h2>
+            {enquiries.length === 0 ? (
+              <p className="text-slate-500">No enquiries yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {enquiries.map((enq) => (
+                  <div key={enq.id} className="py-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">{enq.subject}</span>
+                      <select
+                        value={enq.status}
+                        onChange={async (e) => {
+                          await apiRequest(`/api/v1/admin/enquiries/${enq.id}/status`, {
+                            method: 'PATCH',
+                            body: { status: e.target.value },
+                          });
+                          loadData();
+                        }}
+                        className="px-2 py-0.5 border border-slate-300 rounded bg-white"
+                      >
+                        <option value="new">New</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="quoted">Quoted</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+                    </div>
+                    <p className="text-slate-600">{enq.message}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {enq.customerName} · {enq.customerEmail} · {enq.customerPhone}
+                    </p>
                   </div>
-                  <p className="text-slate-600">{enq.message}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {enq.customerName} · {enq.customerEmail} · {enq.customerPhone}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
           <h2 className="text-sm font-display font-bold text-slate-900">
             Users &amp; Role-Based Staff Access ({users.length})
           </h2>
-          <form onSubmit={handleAddStaff} className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+          <form
+            onSubmit={handleAddStaff}
+            className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5"
+          >
             <p className="font-semibold text-slate-800">Add Staff Member</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="text"
                 required
                 value={staffForm.name}
                 onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })}
-                placeholder="Staff Name"
+                placeholder="Full Name"
                 className="px-2.5 py-1.5 border border-slate-300 rounded bg-white"
+              />
+              <input
+                type="text"
+                value={staffForm.username}
+                onChange={(e) => setStaffForm({ ...staffForm, username: e.target.value })}
+                placeholder="Username (optional)"
+                className="px-2.5 py-1.5 font-mono border border-slate-300 rounded bg-white"
               />
               <select
                 value={staffForm.role}
                 onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value as UserRole })}
                 className="px-2.5 py-1.5 border border-slate-300 rounded bg-white"
               >
-                <option value="product_manager">Product Manager</option>
-                <option value="order_manager">Order Manager</option>
-                <option value="staff">Branch Staff</option>
-                <option value="admin">Shop Admin</option>
+                {ASSIGNABLE_ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="email"
                 required
@@ -863,27 +948,120 @@ export const AdminEnquiriesAndStaffPanel: React.FC = () => {
                 minLength={8}
                 value={staffForm.password}
                 onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
-                placeholder="Min 8 chars"
+                placeholder="Temp Password (min 8 chars)"
                 className="px-2.5 py-1.5 border border-slate-300 rounded bg-white"
               />
             </div>
-            <button type="submit" className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 rounded-md">
-              Create Staff Account
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={staffForm.mustChangePassword}
+                  onChange={(e) =>
+                    setStaffForm({ ...staffForm, mustChangePassword: e.target.checked })
+                  }
+                />
+                <span>Force password change on first login</span>
+              </label>
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 font-semibold text-white bg-[#102A43] hover:bg-[#1B4F9C] rounded-md"
+              >
+                Create Staff Account
+              </button>
+            </div>
           </form>
 
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-            {users.map((u) => (
-              <div key={u.id} className="py-2 flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-slate-900">{u.name}</p>
-                  <p className="font-mono text-[11px] text-slate-500">{u.email}</p>
+          <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+            {users.map((u) => {
+              const active = u.isActive !== false;
+              const isCustomer = u.role === 'customer';
+              return (
+                <div key={u.id} className="py-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        {u.name}{' '}
+                        {!active && <span className="text-red-600 font-normal">(Deactivated)</span>}
+                        {u.mustChangePassword && (
+                          <span className="text-amber-700 font-normal"> · Temp pwd pending</span>
+                        )}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-500">
+                        {u.email} {u.username ? `· @${u.username}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {isCustomer || u.role === 'super_admin' ? (
+                        <span className="px-2 py-1 text-[11px] font-semibold capitalize bg-slate-100 rounded text-slate-700">
+                          {u.role.replace(/_/g, ' ')}
+                        </span>
+                      ) : (
+                        <select
+                          value={u.role}
+                          onChange={(e) =>
+                            handleUpdateStaff(u.id, { role: e.target.value as UserRole })
+                          }
+                          className="px-2 py-1 text-[11px] border border-slate-300 rounded bg-white"
+                        >
+                          {ASSIGNABLE_ROLES.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {!isCustomer && u.role !== 'super_admin' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStaff(u.id, { isActive: !active })}
+                            className={`px-2 py-1 text-[11px] font-semibold rounded border ${
+                              active
+                                ? 'border-red-200 text-red-700 hover:bg-red-50'
+                                : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {active ? 'Deactivate' : 'Reactivate'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetTargetId(resetTargetId === u.id ? null : u.id);
+                              setTempPassword('');
+                            }}
+                            className="px-2 py-1 text-[11px] font-semibold border border-slate-300 rounded hover:bg-slate-50"
+                          >
+                            Temp Password
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {resetTargetId === u.id && (
+                    <div className="flex flex-wrap items-center gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg">
+                      <input
+                        type="password"
+                        value={tempPassword}
+                        onChange={(e) => setTempPassword(e.target.value)}
+                        placeholder="New temporary password (min 8 chars)"
+                        className="flex-1 min-w-[180px] px-2.5 py-1.5 border border-amber-300 rounded bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleIssueTempPassword(u.id)}
+                        className="px-3 py-1.5 font-semibold bg-slate-900 text-white rounded"
+                      >
+                        Issue &amp; Force Change
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <span className="font-semibold capitalize text-slate-700">
-                  {u.role.replace('_', ' ')}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

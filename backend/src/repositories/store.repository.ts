@@ -7,19 +7,25 @@ import type {
   BusinessConfig,
   Campaign,
   Category,
+  ConfigBackupRecord,
   Coupon,
   Enquiry,
   FormTemplate,
   InventoryBalance,
   InventoryReservation,
   InventoryTransaction,
+  MediaAssetRecord,
   Order,
   PaymentRecord,
   Product,
   Review,
   UserPublic,
 } from '../../../shared/types/index.js';
-import { env } from '../config/env.js';
+import {
+  env,
+  resolveSafeBusinessConfigDir,
+  validateOptionalIntegrationsOrThrow,
+} from '../config/env.js';
 import { StateSnapshotModel } from '../models/mongoose.models.js';
 import { generateId, hashPassword } from '../utils/crypto.js';
 
@@ -29,6 +35,8 @@ export interface StoredUser extends UserPublic {
 
 export interface DatabaseState {
   businessConfig: BusinessConfig;
+  configBackups: ConfigBackupRecord[];
+  mediaAssets: MediaAssetRecord[];
   users: StoredUser[];
   categories: Category[];
   brands: Brand[];
@@ -47,12 +55,14 @@ export interface DatabaseState {
 }
 
 const WORKSPACE_ROOT = process.cwd();
-const DATA_DIR = path.resolve(WORKSPACE_ROOT, '.data');
+const DATA_DIR = env.isVercel
+  ? path.resolve('/tmp', 'sarwadnya-data')
+  : path.resolve(WORKSPACE_ROOT, '.data');
 const LOCAL_DB_FILE = path.resolve(DATA_DIR, `${env.businessConfigId}-db.json`);
 
 /**
- * Simple in-process async mutex to guarantee atomic multi-step mutations
- * (especially concurrent last-unit inventory reservations).
+ * In-process async mutex guaranteeing atomic multi-step mutations (such as
+ * concurrent last-unit checkout stock reservations) even under local JSON storage.
  */
 class AsyncMutex {
   private queue: Array<() => void> = [];
@@ -97,20 +107,116 @@ export class StoreRepository {
     return this.storageMode;
   }
 
-  private resolveBusinessConfigPath(relativePath: string): string {
-    const baseDir = path.resolve(WORKSPACE_ROOT, 'business-configs', env.businessConfigId);
-    const resolved = path.resolve(baseDir, relativePath);
-    if (!resolved.startsWith(baseDir + path.sep) && resolved !== baseDir) {
+  /**
+   * Resolves the active business JSON file strictly inside BUSINESS_CONFIG_DIR
+   * (e.g. ./config/businesses/sarwadnya-computer.json), with safe fallback to
+   * business-configs/<id>/store.config.json for backward compatibility.
+   */
+  resolveBusinessConfigFile(): string {
+    const primaryDir = resolveSafeBusinessConfigDir();
+    const primaryFile = path.resolve(primaryDir, `${env.businessConfigId}.json`);
+    if (!primaryFile.startsWith(primaryDir + path.sep)) {
       throw new Error('Blocked invalid business configuration path.');
+    }
+    if (fs.existsSync(primaryFile)) {
+      return primaryFile;
+    }
+
+    const legacyBase = path.resolve(WORKSPACE_ROOT, 'business-configs', env.businessConfigId);
+    const legacyFile = path.resolve(legacyBase, 'store.config.json');
+    if (!legacyFile.startsWith(legacyBase + path.sep) || !fs.existsSync(legacyFile)) {
+      throw new Error(
+        `Business config file not found at "${primaryFile}". Set BUSINESS_CONFIG_DIR and BUSINESS_CONFIG_ID correctly in .env.`
+      );
+    }
+    return legacyFile;
+  }
+
+  /**
+   * Reads the baseline BusinessConfig JSON directly from disk (precedence layer #2).
+   */
+  readBaselineBusinessConfigFromDisk(): BusinessConfig {
+    const configPath = this.resolveBusinessConfigFile();
+    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as BusinessConfig;
+    return {
+      ...parsed,
+      configVersion: parsed.configVersion || 1,
+    };
+  }
+
+  private resolveSeedCatalogPath(): string {
+    const baseDir = path.resolve(WORKSPACE_ROOT, 'business-configs', env.businessConfigId);
+    const resolved = path.resolve(baseDir, 'seed-data/catalog.json');
+    if (!resolved.startsWith(baseDir + path.sep)) {
+      throw new Error('Blocked invalid seed catalog path.');
     }
     return resolved;
   }
 
-  loadSeedStateFromBusinessConfig(): DatabaseState {
-    const configPath = this.resolveBusinessConfigPath('store.config.json');
-    const catalogPath = this.resolveBusinessConfigPath('seed-data/catalog.json');
+  /**
+   * Ensures the bootstrap Super Admin from .env (ADMIN_USERNAME / ADMIN_EMAIL / ADMIN_PASSWORD)
+   * is created ONCE if no super_admin account exists yet. Never resets an existing admin's password on restart.
+   */
+  private ensureBootstrapSuperAdmin(state: DatabaseState): boolean {
+    if (!env.adminPassword || (!env.adminEmail && !env.adminUsername)) {
+      return false;
+    }
+    const existingSuperAdmin = state.users.find((u) => u.role === 'super_admin');
+    if (existingSuperAdmin) {
+      return false;
+    }
 
-    const rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as BusinessConfig;
+    const now = new Date().toISOString();
+    const email = env.adminEmail || `${env.adminUsername}@${env.businessConfigId}.local`;
+    const username = env.adminUsername || email.split('@')[0];
+
+    const bootstrapAdmin: StoredUser = {
+      id: 'usr-bootstrap-superadmin',
+      username,
+      email,
+      name: `${state.businessConfig.businessName} Super Admin`,
+      role: 'super_admin',
+      isActive: true,
+      mustChangePassword: false,
+      passwordHash: hashPassword(env.adminPassword),
+      addresses: [],
+      wishlistProductIds: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.users.push(bootstrapAdmin);
+    state.auditLogs.unshift({
+      id: generateId('aud'),
+      action: 'BOOTSTRAP_ADMIN_CREATED',
+      entityType: 'User',
+      entityId: bootstrapAdmin.id,
+      actorId: 'system',
+      actorName: 'Bootstrap Initializer',
+      actorRole: 'super_admin',
+      details: { email: bootstrapAdmin.email, username: bootstrapAdmin.username },
+      createdAt: now,
+    });
+    return true;
+  }
+
+  /**
+   * Applies forward-compatible migrations to any loaded state so older snapshots
+   * never lose data when new fields (configBackups, mediaAssets, isActive) are added.
+   */
+  private normalizeLoadedState(loaded: DatabaseState): DatabaseState {
+    if (!Array.isArray(loaded.configBackups)) loaded.configBackups = [];
+    if (!Array.isArray(loaded.mediaAssets)) loaded.mediaAssets = [];
+    if (!loaded.businessConfig.configVersion) loaded.businessConfig.configVersion = 1;
+    for (const u of loaded.users) {
+      if (u.isActive === undefined) u.isActive = true;
+      if (u.mustChangePassword === undefined) u.mustChangePassword = false;
+    }
+    return loaded;
+  }
+
+  loadSeedStateFromBusinessConfig(): DatabaseState {
+    const rawConfig = this.readBaselineBusinessConfigFromDisk();
+    const catalogPath = this.resolveSeedCatalogPath();
     const rawCatalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8')) as {
       categories: Category[];
       brands: Brand[];
@@ -181,22 +287,6 @@ export class StoreRepository {
       });
     }
 
-    const users: StoredUser[] = [];
-    // If INITIAL_OWNER_EMAIL & INITIAL_OWNER_PASSWORD are provided via .env, seed owner securely
-    if (env.initialOwnerEmail && env.initialOwnerPassword) {
-      users.push({
-        id: 'usr-env-owner',
-        email: env.initialOwnerEmail,
-        name: `${rawConfig.businessName} Owner`,
-        role: 'super_admin',
-        passwordHash: hashPassword(env.initialOwnerPassword),
-        addresses: [],
-        wishlistProductIds: [],
-        createdAt: now,
-      });
-    }
-
-    // Create one realistic sample completed order so Dashboard & Historical Order Integrity work immediately
     const sampleOrderId = 'ord-sample-1001';
     const sampleProduct = products[0];
     const sampleVariant = sampleProduct.variants[0];
@@ -228,7 +318,7 @@ export class StoreRepository {
         id: 'addr-demo-1',
         fullName: 'Prashant Deshmukh',
         phone: '+91-98000-00001',
-        line1: 'Station Road, Near Municipal Garden',
+        line1: 'Station Road, Chalisgaon',
         city: 'Chalisgaon',
         state: 'Maharashtra',
         pincode: '424101',
@@ -242,30 +332,30 @@ export class StoreRepository {
       taxPaise: 890832,
       grandTotalPaise: 5839900,
       status: 'delivered',
-      paymentMethod: 'razorpay_test',
+      paymentMethod: 'cod',
       paymentStatus: 'paid',
       paymentId: 'pay-sample-1001',
       shipment: {
         id: 'shp-sample-1001',
         orderId: sampleOrderId,
-        provider: 'mock_adapter',
-        isSimulated: true,
-        awbCode: 'MOCK-AWB-424101-1001',
-        courierName: 'Simulated Local Express (Dev Adapter)',
+        provider: 'manual',
+        isSimulated: false,
+        awbCode: 'BRANCH-LOCAL-1001',
+        courierName: 'Branch Local Handover (Manual Fulfilment)',
         status: 'delivered',
         estimatedDeliveryDate: '2026-11-12',
         trackingEvents: [
           {
             timestamp: '2026-11-09T10:15:00.000Z',
             status: 'label_created',
-            location: 'Chalisgaon Main Branch',
-            note: 'Packed and GST tax invoice enclosed',
+            location: 'Chalisgaon Branch',
+            note: 'Packed with GST tax invoice',
           },
           {
             timestamp: '2026-11-10T14:30:00.000Z',
             status: 'delivered',
             location: 'Chalisgaon 424101',
-            note: 'Delivered and signed by customer',
+            note: 'Delivered to customer',
           },
         ],
         createdAt: '2026-11-09T10:15:00.000Z',
@@ -274,14 +364,14 @@ export class StoreRepository {
       internalNotes: [
         {
           id: 'note-1',
-          note: 'Demo seeded order for initial analytics and historical invoice verification.',
+          note: 'Demonstration seeded order for historical invoice integrity and reporting.',
           authorName: 'System Seed',
           createdAt: '2026-11-09T10:00:00.000Z',
         },
       ],
       statusHistory: [
-        { status: 'placed', note: 'Order placed via Razorpay Test Mode', actorName: 'Prashant Deshmukh', timestamp: '2026-11-09T09:00:00.000Z' },
-        { status: 'dispatched', note: 'Dispatched via Mock Shipping Adapter', actorName: 'Shop Staff', timestamp: '2026-11-09T16:00:00.000Z' },
+        { status: 'placed', note: 'Order placed', actorName: 'Prashant Deshmukh', timestamp: '2026-11-09T09:00:00.000Z' },
+        { status: 'dispatched', note: 'Dispatched from branch', actorName: 'Shop Staff', timestamp: '2026-11-09T16:00:00.000Z' },
         { status: 'delivered', note: 'Delivered to customer', actorName: 'Shop Staff', timestamp: '2026-11-10T14:30:00.000Z' },
       ],
       createdAt: '2026-11-09T09:00:00.000Z',
@@ -291,18 +381,15 @@ export class StoreRepository {
     const samplePayment: PaymentRecord = {
       id: 'pay-sample-1001',
       orderId: sampleOrderId,
-      method: 'razorpay_test',
-      provider: 'razorpay_test',
-      isTestMode: true,
+      method: 'cod',
+      provider: 'cod',
+      isTestMode: false,
       amountPaise: 5839900,
       currency: 'INR',
       status: 'paid',
-      razorpayOrderId: 'order_test_demo1001',
-      razorpayPaymentId: 'pay_test_demo1001',
-      razorpaySignatureVerified: true,
-      paymentSubMethod: 'upi',
+      paymentSubMethod: 'cod',
       createdAt: '2026-11-09T09:00:00.000Z',
-      updatedAt: '2026-11-09T09:01:00.000Z',
+      updatedAt: '2026-11-10T14:30:00.000Z',
     };
 
     const sampleEnquiry: Enquiry = {
@@ -314,14 +401,16 @@ export class StoreRepository {
       productId: 'prod-sarwadnya-workstation-r7',
       productName: 'Sarwadnya Pro Workstation Tower (Ryzen 7 · RTX 4060)',
       subject: 'Question about upgrading to 64GB DDR5 RAM',
-      message: 'Can the Chalisgaon branch install 64GB DDR5 before dispatch and provide a single GST invoice for my studio?',
+      message: 'Can the Chalisgaon branch install 64GB DDR5 before dispatch and provide a single GST invoice?',
       status: 'new',
       createdAt: now,
     };
 
-    return {
+    const seeded: DatabaseState = {
       businessConfig: rawConfig,
-      users,
+      configBackups: [],
+      mediaAssets: [],
+      users: [],
       categories: rawCatalog.categories,
       brands: rawCatalog.brands,
       formTemplates: rawCatalog.formTemplates,
@@ -349,15 +438,31 @@ export class StoreRepository {
         },
       ],
     };
+
+    this.ensureBootstrapSuperAdmin(seeded);
+    return seeded;
   }
 
+  /**
+   * Initializes storage.
+   * - If MONGODB_URI is configured, connects to MongoDB Atlas (and surfaces a clear actionable
+   *   startup error if the URI is malformed or unreachable).
+   * - If REQUIRE_MONGODB=true and MONGODB_URI is blank, fails immediately with clear instructions.
+   * - Otherwise uses atomic local JSON file storage so AI Studio preview and local dev run smoothly.
+   */
   async init(forceReset = false): Promise<void> {
     if (this.initialized && !forceReset) return;
+
+    if (!env.mongodbUri && env.requireMongoDb) {
+      throw new Error(
+        'Missing required environment variable MONGODB_URI. Create a free MongoDB Atlas cluster, copy the Node.js connection string into .env, and restart. (BYPASS_OPTIONAL_ENV_CHECKS never bypasses MongoDB.)'
+      );
+    }
 
     if (env.mongodbUri) {
       try {
         if (mongoose.connection.readyState === 0) {
-          await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 5000 });
+          await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 8000 });
         }
         this.storageMode = 'mongodb';
         const existing = await StateSnapshotModel.findById(env.businessConfigId).lean();
@@ -365,15 +470,24 @@ export class StoreRepository {
           this.state = this.loadSeedStateFromBusinessConfig();
           await this.persist();
         } else {
-          this.state = (existing as unknown as { payload: DatabaseState }).payload;
+          this.state = this.normalizeLoadedState(
+            (existing as unknown as { payload: DatabaseState }).payload
+          );
+          if (this.ensureBootstrapSuperAdmin(this.state)) {
+            await this.persist();
+          }
         }
+        validateOptionalIntegrationsOrThrow(this.state.businessConfig);
         this.initialized = true;
         return;
       } catch (err) {
-        console.warn('[StoreRepository] MongoDB Atlas connection failed; falling back to local JSON repository:', (err as Error).message);
+        throw new Error(
+          `MongoDB Atlas connection failed for MONGODB_URI: ${(err as Error).message}. Verify your Atlas username, password, database name, and Network Access IP allowlist (0.0.0.0/0 for Vercel/dev).`
+        );
       }
     }
 
+    // Local development / temporary preview fallback when MONGODB_URI is intentionally blank
     this.storageMode = 'local_json';
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -381,23 +495,31 @@ export class StoreRepository {
 
     if (!forceReset && fs.existsSync(LOCAL_DB_FILE)) {
       try {
-        this.state = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8')) as DatabaseState;
+        this.state = this.normalizeLoadedState(
+          JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8')) as DatabaseState
+        );
+        if (this.ensureBootstrapSuperAdmin(this.state)) {
+          await this.persist();
+        }
+        validateOptionalIntegrationsOrThrow(this.state.businessConfig);
         this.initialized = true;
         return;
-      } catch {
-        // Corrupt file; regenerate cleanly from business config
+      } catch (err) {
+        if ((err as Error).message.startsWith('Configuration error')) {
+          throw err;
+        }
+        // Corrupt local dev snapshot; regenerate cleanly
       }
     }
 
     this.state = this.loadSeedStateFromBusinessConfig();
+    validateOptionalIntegrationsOrThrow(this.state.businessConfig);
     await this.persist();
     this.initialized = true;
   }
 
   async resetToBusinessConfig(): Promise<DatabaseState> {
     return this.mutex.runExclusive(async () => {
-      // Preserve existing registered users so owner doesn't get locked out during live demo reset,
-      // unless reset is invoked from CLI script with empty users.
       const existingUsers = this.state?.users || [];
       const fresh = this.loadSeedStateFromBusinessConfig();
       if (existingUsers.length > 0 && fresh.users.length === 0) {

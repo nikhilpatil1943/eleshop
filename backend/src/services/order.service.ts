@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import type {
   Address,
   Order,
@@ -8,7 +9,7 @@ import type {
   ShipmentRecord,
   UserRole,
 } from '../../../shared/types/index.js';
-import { env, isRazorpayConfigured } from '../config/env.js';
+import { env, isRazorpayConfigured, isShiprocketConfigured } from '../config/env.js';
 import { storeRepo } from '../repositories/store.repository.js';
 import { computeRazorpaySignature, generateId, verifyRazorpaySignature } from '../utils/crypto.js';
 import { AppError } from './errors.js';
@@ -31,28 +32,53 @@ export const shippingAdapter = {
       throw new AppError(400, 'INVALID_PINCODE', 'Please enter a valid 6-digit Indian PIN code.');
     }
     const isLocalChalisgaon = pincode.startsWith('424');
-    const isMaharashtra = pincode.startsWith('40') || pincode.startsWith('41') || pincode.startsWith('42') || pincode.startsWith('43') || pincode.startsWith('44');
+    const isMaharashtra =
+      pincode.startsWith('40') ||
+      pincode.startsWith('41') ||
+      pincode.startsWith('42') ||
+      pincode.startsWith('43') ||
+      pincode.startsWith('44');
     const isRemote = pincode.startsWith('79') || pincode.startsWith('19');
+
+    const liveShiprocket = isShiprocketConfigured();
+    const useMock = !liveShiprocket && env.mockIntegrationsEnabled;
+    const provider: 'shiprocket' | 'mock_adapter' | 'manual' = liveShiprocket
+      ? 'shiprocket'
+      : useMock
+      ? 'mock_adapter'
+      : 'manual';
 
     return {
       pincode,
       serviceable: true,
-      isSimulated: !env.shiprocketEmail,
-      provider: env.shiprocketEmail ? 'shiprocket' : 'mock_adapter',
+      isSimulated: useMock,
+      provider,
       codAvailable: !isRemote,
-      estimatedDays: isLocalChalisgaon ? '1–2 business days (Chalisgaon Local)' : isMaharashtra ? '2–4 business days' : '4–7 business days',
+      estimatedDays: isLocalChalisgaon
+        ? '1–2 business days (Chalisgaon Local)'
+        : isMaharashtra
+        ? '2–4 business days'
+        : '4–7 business days',
       courierOptions: [
         {
-          courierName: isLocalChalisgaon
-            ? 'Sarwadnya Chalisgaon Local Courier (Simulated)'
-            : 'Pan-India Insured Surface/Air (Simulated)',
+          courierName: liveShiprocket
+            ? 'Shiprocket Courier Partner'
+            : useMock
+            ? isLocalChalisgaon
+              ? 'Chalisgaon Local Courier (Dev Mock)'
+              : 'Pan-India Insured Surface/Air (Dev Mock)'
+            : isLocalChalisgaon
+            ? 'Chalisgaon Branch Local Delivery / Pickup'
+            : 'Manual Branch Dispatch (Insured Courier)',
           ratePaise: isLocalChalisgaon ? 0 : 24900,
           etdDays: isLocalChalisgaon ? 1 : isMaharashtra ? 3 : 5,
         },
       ],
-      disclaimer: env.shiprocketEmail
-        ? 'Live courier estimate via configured shipping integration.'
-        : 'Simulated development estimate — configure Shiprocket credentials in .env for live pan-India courier checks.',
+      disclaimer: liveShiprocket
+        ? 'Live courier estimate via configured Shiprocket integration.'
+        : useMock
+        ? 'Development mock shipping estimate (MOCK_INTEGRATIONS_ENABLED=true).'
+        : 'Manual branch dispatch workflow active — final courier tracking number will be shared by store staff upon dispatch.',
     };
   },
 };
@@ -158,6 +184,19 @@ export const orderService = {
     return storeRepo.mutate((state) => {
       if (input.paymentMethod === 'cod' && !state.businessConfig.integrations.codEnabled) {
         throw new AppError(400, 'COD_DISABLED', 'Cash on Delivery is currently disabled for this store.');
+      }
+
+      if (input.paymentMethod === 'razorpay_test') {
+        const razorpayAllowed =
+          state.businessConfig.integrations.razorpayEnabled &&
+          (isRazorpayConfigured() || env.mockIntegrationsEnabled);
+        if (!razorpayAllowed) {
+          throw new AppError(
+            400,
+            'PAYMENT_GATEWAY_NOT_CONFIGURED',
+            'Online payment via Razorpay is not configured for this store yet. Please choose Cash on Delivery or configure Razorpay keys.'
+          );
+        }
       }
 
       const orderId = generateId('ord');
@@ -507,17 +546,30 @@ export const orderService = {
           order.stockDeducted = true;
         }
         if (!order.shipment || input.createShipment) {
-          const awbCode = `MOCK-AWB-${order.shippingAddress.pincode}-${order.orderNumber.slice(-4)}`;
+          const liveShiprocket = isShiprocketConfigured();
+          const useMock = !liveShiprocket && env.mockIntegrationsEnabled;
+          const provider: ShipmentRecord['provider'] = liveShiprocket
+            ? 'shiprocket'
+            : useMock
+            ? 'mock_adapter'
+            : 'manual';
+          const awbCode = liveShiprocket
+            ? `SR-${order.shippingAddress.pincode}-${order.orderNumber.slice(-4)}`
+            : useMock
+            ? `MOCK-AWB-${order.shippingAddress.pincode}-${order.orderNumber.slice(-4)}`
+            : `MANUAL-${order.orderNumber.slice(-4)}`;
           const eta = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
           const shipment: ShipmentRecord = {
             id: generateId('shp'),
             orderId: order.id,
-            provider: env.shiprocketEmail ? 'shiprocket' : 'mock_adapter',
-            isSimulated: !env.shiprocketEmail,
+            provider,
+            isSimulated: useMock,
             awbCode,
-            courierName: env.shiprocketEmail
+            courierName: liveShiprocket
               ? 'Shiprocket Courier Partner'
-              : 'Simulated Logistics Partner (Mock Adapter)',
+              : useMock
+              ? 'Simulated Logistics Partner (Dev Mock)'
+              : 'Manual Branch Fulfilment',
             status: 'in_transit',
             estimatedDeliveryDate: eta,
             trackingEvents: [
@@ -525,13 +577,15 @@ export const orderService = {
                 timestamp: now,
                 status: 'label_created',
                 location: `${state.businessConfig.branch.city} Branch`,
-                note: 'Shipment manifest & GST invoice generated',
+                note: 'Dispatch manifest & GST invoice prepared',
               },
               {
                 timestamp: now,
                 status: 'in_transit',
                 location: `${state.businessConfig.branch.city} Hub`,
-                note: 'Dispatched from Sarwadnya Computer branch',
+                note: liveShiprocket
+                  ? 'Handed over to Shiprocket courier partner'
+                  : 'Dispatched via branch manual fulfilment',
               },
             ],
             createdAt: now,
@@ -597,7 +651,6 @@ export const orderService = {
               actor
             );
           } else {
-            // Do NOT add damaged returns back to sellable stock — record damaged count & ledger note
             const bal = state.inventoryBalances.find(
               (b) => b.productId === item.productId && b.variantId === item.variantId
             );
@@ -628,7 +681,6 @@ export const orderService = {
       }
 
       if (input.status === 'refunded') {
-        // Issuing a refund alone NEVER auto-restocks inventory!
         order.paymentStatus = 'refunded';
         const pay = state.payments.find((p) => p.orderId === order.id);
         if (pay) {
@@ -659,6 +711,64 @@ export const orderService = {
       });
 
       return order;
+    });
+  },
+
+  /**
+   * Verifies Razorpay Webhook HMAC-SHA256 signature against RAZORPAY_WEBHOOK_SECRET
+   * and idempotently reconciles payment.captured events.
+   */
+  async handleRazorpayWebhook(rawBody: string, signatureHeader: string | undefined) {
+    if (!env.razorpayWebhookSecret) {
+      throw new AppError(503, 'WEBHOOK_NOT_CONFIGURED', 'RAZORPAY_WEBHOOK_SECRET is not configured.');
+    }
+    if (!signatureHeader) {
+      throw new AppError(400, 'MISSING_SIGNATURE', 'Missing X-Razorpay-Signature header.');
+    }
+    const expected = crypto
+      .createHmac('sha256', env.razorpayWebhookSecret)
+      .update(rawBody)
+      .digest('hex');
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(signatureHeader, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new AppError(400, 'INVALID_WEBHOOK_SIGNATURE', 'Invalid Razorpay webhook signature.');
+    }
+
+    const payload = JSON.parse(rawBody) as {
+      event?: string;
+      payload?: { payment?: { entity?: { id?: string; order_id?: string; method?: string } } };
+    };
+    const rzpOrderId = payload.payload?.payment?.entity?.order_id;
+    const rzpPaymentId = payload.payload?.payment?.entity?.id;
+    if (payload.event !== 'payment.captured' || !rzpOrderId) {
+      return { handled: true, event: payload.event || 'ignored' };
+    }
+
+    return storeRepo.mutate((state) => {
+      const payment = state.payments.find((p) => p.razorpayOrderId === rzpOrderId);
+      if (!payment) return { handled: false, reason: 'order_not_found' };
+      if (payment.status === 'paid') return { handled: true, idempotent: true };
+
+      const now = new Date().toISOString();
+      payment.status = 'paid';
+      payment.razorpayPaymentId = rzpPaymentId || payment.razorpayPaymentId;
+      payment.razorpaySignatureVerified = true;
+      payment.updatedAt = now;
+
+      const order = state.orders.find((o) => o.id === payment.orderId);
+      if (order && order.paymentStatus !== 'paid') {
+        order.paymentStatus = 'paid';
+        if (order.status === 'pending_payment') order.status = 'placed';
+        order.updatedAt = now;
+        order.statusHistory.push({
+          status: order.status,
+          note: `Razorpay webhook confirmed payment (${rzpPaymentId || rzpOrderId}).`,
+          actorName: 'Razorpay Webhook',
+          timestamp: now,
+        });
+      }
+      return { handled: true, reconciledOrderId: payment.orderId };
     });
   },
 };

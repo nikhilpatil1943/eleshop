@@ -130,11 +130,13 @@ export const catalogService = {
       const refurbishedEnabled =
         state.businessConfig.features.platformAllowed.refurbishedProducts &&
         state.businessConfig.features.shopEnabled.refurbishedProducts;
+      const hideOutOfStock = Boolean(state.businessConfig.inventorySettings.hideOutOfStock);
 
       let items = state.products
         .filter((p) => p.status === 'published')
         .filter((p) => (p.isRefurbished ? refurbishedEnabled : true))
-        .map((p) => enrichProduct(p, state));
+        .map((p) => enrichProduct(p, state))
+        .filter((p) => (hideOutOfStock ? p.overallStockStatus !== 'out_of_stock' : true));
 
       if (filters.category && filters.category !== 'all') {
         items = items.filter((p) => p.categorySlug === filters.category);
@@ -603,5 +605,206 @@ export const catalogService = {
       });
       return { action: 'deleted', productId };
     });
+  },
+
+  /**
+   * Exports all products (primary variant summary) to RFC-4180 CSV for bulk spreadsheet workflows.
+   */
+  async exportProductsCsv(): Promise<string> {
+    return storeRepo.read((state) => {
+      const headers = [
+        'sku',
+        'name',
+        'categorySlug',
+        'brandSlug',
+        'status',
+        'variantSku',
+        'variantLabel',
+        'mrpInr',
+        'sellingPriceInr',
+        'initialStock',
+        'gstRatePercent',
+        'warrantySummary',
+        'shortDescription',
+        'imageUrl',
+      ];
+      const escapeCell = (v: unknown) => {
+        const s = String(v ?? '');
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.join(',')];
+      for (const p of state.products) {
+        const v = p.variants[0];
+        const bal = v
+          ? state.inventoryBalances.find((b) => b.productId === p.id && b.variantId === v.id)
+          : undefined;
+        lines.push(
+          [
+            p.sku,
+            p.name,
+            p.categorySlug,
+            p.brandSlug,
+            p.status,
+            v?.sku || `${p.sku}-V1`,
+            v?.label || 'Standard',
+            v ? (v.mrpPaise / 100).toFixed(2) : '0',
+            v ? (v.sellingPricePaise / 100).toFixed(2) : '0',
+            bal?.onHand ?? 0,
+            p.gstRatePercent,
+            p.warrantySummary,
+            p.shortDescription,
+            p.images[0]?.url || '',
+          ]
+            .map(escapeCell)
+            .join(',')
+        );
+      }
+      return lines.join('\n');
+    });
+  },
+
+  /**
+   * Parses CSV rows, validates required fields, prices, and duplicate SKUs,
+   * imports valid rows cleanly, and returns detailed row-level error diagnostics.
+   */
+  async importProductsCsv(csvText: string, actor: { id: string; name: string; role: UserRole }) {
+    const parseCsvLine = (line: string): string[] => {
+      const cells: string[] = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          cells.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cells.push(current.trim());
+      return cells;
+    };
+
+    const rawLines = csvText
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+
+    if (rawLines.length < 2) {
+      throw new AppError(400, 'EMPTY_CSV', 'CSV must contain a header row and at least one product row.');
+    }
+
+    const headers = parseCsvLine(rawLines[0]).map((h) => h.toLowerCase());
+    const idxOf = (name: string) => headers.indexOf(name.toLowerCase());
+
+    const errors: Array<{ row: number; sku: string; message: string }> = [];
+    const importedIds: string[] = [];
+
+    for (let i = 1; i < rawLines.length; i++) {
+      const rowNum = i + 1;
+      const cols = parseCsvLine(rawLines[i]);
+      const get = (colName: string) => {
+        const idx = idxOf(colName);
+        return idx >= 0 ? (cols[idx] || '').trim() : '';
+      };
+
+      const sku = get('sku').toUpperCase();
+      const name = get('name');
+      const categorySlug = get('categorySlug') || 'accessories';
+      const brandSlug = get('brandSlug') || 'sarwadnya';
+      const statusRaw = (get('status') || 'draft').toLowerCase() as ProductLifecycleStatus;
+      const validStatuses: ProductLifecycleStatus[] = [
+        'draft',
+        'published',
+        'unpublished',
+        'archived',
+        'discontinued',
+      ];
+      const status = validStatuses.includes(statusRaw) ? statusRaw : 'draft';
+      const variantSku = (get('variantSku') || `${sku}-STD`).toUpperCase();
+      const variantLabel = get('variantLabel') || 'Standard Configuration';
+      const mrpInr = Number(get('mrpInr'));
+      const sellingInr = Number(get('sellingPriceInr'));
+      const initialStock = Math.max(0, Math.floor(Number(get('initialStock') || '0') || 0));
+      const gstRatePercent = Number(get('gstRatePercent') || '18');
+      const warrantySummary = get('warrantySummary') || '1 Year Brand Warranty';
+      const shortDescription = get('shortDescription') || `${name} available at Sarwadnya Computer.`;
+      const imageUrl =
+        get('imageUrl') || '/src/assets/images/product_pc_components_1795331326162.jpg';
+
+      if (!sku || sku.length < 3) {
+        errors.push({ row: rowNum, sku: sku || '(blank)', message: 'SKU is required (min 3 chars).' });
+        continue;
+      }
+      if (!name || name.length < 3) {
+        errors.push({ row: rowNum, sku, message: 'Product name is required (min 3 chars).' });
+        continue;
+      }
+      if (!Number.isFinite(mrpInr) || mrpInr <= 0 || !Number.isFinite(sellingInr) || sellingInr <= 0) {
+        errors.push({ row: rowNum, sku, message: 'mrpInr and sellingPriceInr must be positive numbers.' });
+        continue;
+      }
+      if (sellingInr > mrpInr) {
+        errors.push({ row: rowNum, sku, message: 'sellingPriceInr cannot exceed mrpInr.' });
+        continue;
+      }
+
+      try {
+        const created = await this.createProduct(
+          {
+            sku,
+            name,
+            shortDescription,
+            fullDescription: shortDescription,
+            categorySlug,
+            brandSlug,
+            tags: ['csv-import'],
+            status: status === 'published' ? 'draft' : status,
+            featured: false,
+            isDeal: false,
+            isBestSeller: false,
+            warrantySummary,
+            gstRatePercent: Number.isFinite(gstRatePercent) ? gstRatePercent : 18,
+            specifications: {},
+            images: [{ url: imageUrl, alt: name, isPrimary: true, order: 1 }],
+            variants: [
+              {
+                sku: variantSku,
+                label: variantLabel,
+                attributes: { edition: variantLabel },
+                mrpPaise: Math.round(mrpInr * 100),
+                sellingPricePaise: Math.round(sellingInr * 100),
+                initialStock,
+                lowStockThreshold: 3,
+              },
+            ],
+          },
+          actor
+        );
+        importedIds.push(created.id);
+      } catch (err) {
+        errors.push({
+          row: rowNum,
+          sku,
+          message: err instanceof Error ? err.message : 'Failed to import row.',
+        });
+      }
+    }
+
+    return {
+      totalRows: rawLines.length - 1,
+      importedCount: importedIds.length,
+      errorCount: errors.length,
+      importedIds,
+      errors,
+    };
   },
 };

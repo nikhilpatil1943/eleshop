@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   Copy,
+  Download,
+  ImagePlus,
   PackagePlus,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
+  Star,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -14,6 +21,8 @@ import type {
   InventoryBalance,
   InventoryReservation,
   InventoryTransaction,
+  MediaAssetRecord,
+  ProductImage,
   ProductLifecycleStatus,
   ProductWithDetails,
   StockAdjustmentReason,
@@ -21,7 +30,7 @@ import type {
 } from '../../../../shared/types/index.js';
 import { formatINR, rupeesToPaise } from '../../../../shared/utils/money.js';
 import { useCart, useConfig } from '../../contexts/AppContexts';
-import { apiRequest } from '../../services/api';
+import { apiRequest, getAuthToken } from '../../services/api';
 import { StockStatusLabel } from '../../components/common/CommonUI';
 
 const DEFAULT_IMAGES: Record<string, string> = {
@@ -31,6 +40,25 @@ const DEFAULT_IMAGES: Record<string, string> = {
   components: '/src/assets/images/product_pc_components_1795331326162.jpg',
   accessories: '/src/assets/images/product_peripherals_combo_1795331319224.jpg',
 };
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+interface EditableVariant {
+  id?: string;
+  sku: string;
+  label: string;
+  mrpRupees: number;
+  sellingRupees: number;
+  initialStock: number;
+  lowStockThreshold: number;
+}
 
 export const AdminProductsPanel: React.FC = () => {
   const { categories, brands } = useConfig();
@@ -43,11 +71,14 @@ export const AdminProductsPanel: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Create Product Modal
-  const [createOpen, setCreateOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
+  // Create / Edit Product Modal
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formErr, setFormErr] = useState<string | null>(null);
-  const [form, setForm] = useState({
+
+  const emptyForm = {
     name: '',
     sku: '',
     categorySlug: 'laptops',
@@ -60,8 +91,16 @@ export const AdminProductsPanel: React.FC = () => {
     status: 'published' as ProductLifecycleStatus,
     featured: true,
     isDeal: false,
-    imageUrl: DEFAULT_IMAGES.laptops,
     specifications: {} as Record<string, string>,
+    images: [
+      {
+        id: 'img-default-1',
+        url: DEFAULT_IMAGES.laptops,
+        alt: 'Product preview image',
+        isPrimary: true,
+        order: 1,
+      },
+    ] as ProductImage[],
     variants: [
       {
         sku: '',
@@ -71,8 +110,23 @@ export const AdminProductsPanel: React.FC = () => {
         initialStock: 5,
         lowStockThreshold: 2,
       },
-    ],
-  });
+    ] as EditableVariant[],
+  };
+
+  const [form, setForm] = useState(emptyForm);
+
+  // CSV Bulk Import Modal
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [csvText, setCsvText] = useState(
+    'sku,name,categorySlug,brandSlug,status,variantSku,variantLabel,mrpInr,sellingPriceInr,initialStock,gstRatePercent,warrantySummary,shortDescription\nSC-ACC-CSV1,Logitech MX Keys S Wireless Keyboard,accessories,logitech,draft,SC-ACC-CSV1-BLK,Graphite Backlit,12995,10995,6,18,1 Year Brand Warranty,Illuminated wireless keyboard for developers and creators'
+  );
+  const [csvImporting, setCsvImporting] = useState(false);
+  const [csvResult, setCsvResult] = useState<{
+    totalRows: number;
+    importedCount: number;
+    errorCount: number;
+    errors: Array<{ row: number; sku: string; message: string }>;
+  } | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -97,6 +151,126 @@ export const AdminProductsPanel: React.FC = () => {
   }, [statusFilter]);
 
   const activeTemplate = templates.find((t) => t.categorySlug === form.categorySlug);
+
+  const openCreateModal = () => {
+    setEditingProductId(null);
+    setForm(emptyForm);
+    setFormErr(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (product: ProductWithDetails) => {
+    setEditingProductId(product.id);
+    setFormErr(null);
+    const stringSpecs: Record<string, string> = {};
+    for (const [k, v] of Object.entries(product.specifications || {})) {
+      stringSpecs[k] = Array.isArray(v) ? v.join(', ') : String(v ?? '');
+    }
+    setForm({
+      name: product.name,
+      sku: product.sku,
+      categorySlug: product.categorySlug,
+      brandSlug: product.brandSlug,
+      modelNumber: product.modelNumber || '',
+      shortDescription: product.shortDescription,
+      fullDescription: product.fullDescription,
+      warrantySummary: product.warrantySummary,
+      gstRatePercent: product.gstRatePercent,
+      status: product.status,
+      featured: product.featured,
+      isDeal: product.isDeal,
+      specifications: stringSpecs,
+      images:
+        product.images.length > 0
+          ? product.images
+          : [
+              {
+                id: 'img-1',
+                url: DEFAULT_IMAGES[product.categorySlug] || DEFAULT_IMAGES.laptops,
+                alt: product.name,
+                isPrimary: true,
+                order: 1,
+              },
+            ],
+      variants: product.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        label: v.label,
+        mrpRupees: Math.round(v.mrpPaise / 100),
+        sellingRupees: Math.round(v.sellingPricePaise / 100),
+        initialStock: v.onHand,
+        lowStockThreshold: v.lowStockThreshold,
+      })),
+    });
+    setModalOpen(true);
+  };
+
+  const handleUploadImageFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingImage(true);
+    setFormErr(null);
+    try {
+      const uploaded: ProductImage[] = [];
+      for (const file of Array.from(files)) {
+        const dataBase64 = await fileToBase64(file);
+        const res = await apiRequest<{ asset: MediaAssetRecord }>('/api/v1/media/upload', {
+          method: 'POST',
+          body: {
+            filename: file.name,
+            mimeType: file.type || 'image/jpeg',
+            dataBase64,
+            alt: form.name || file.name,
+          },
+        });
+        uploaded.push({
+          id: res.asset.id,
+          url: res.asset.url,
+          alt: res.asset.alt || form.name || 'Product image',
+          isPrimary: false,
+          order: form.images.length + uploaded.length + 1,
+        });
+      }
+      setForm((prev) => {
+        const combined = [...prev.images, ...uploaded];
+        if (!combined.some((i) => i.isPrimary) && combined.length > 0) {
+          combined[0].isPrimary = true;
+        }
+        return { ...prev, images: combined.map((img, i) => ({ ...img, order: i + 1 })) };
+      });
+      showToast(`Uploaded ${uploaded.length} image(s) successfully`);
+    } catch (err) {
+      setFormErr(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const setCoverImage = (idx: number) => {
+    setForm((prev) => ({
+      ...prev,
+      images: prev.images.map((img, i) => ({ ...img, isPrimary: i === idx })),
+    }));
+  };
+
+  const moveImage = (idx: number, dir: -1 | 1) => {
+    setForm((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.images.length) return prev;
+      const copy = [...prev.images];
+      [copy[idx], copy[target]] = [copy[target], copy[idx]];
+      return { ...prev, images: copy.map((img, i) => ({ ...img, order: i + 1 })) };
+    });
+  };
+
+  const removeImage = (idx: number) => {
+    setForm((prev) => {
+      const next = prev.images.filter((_, i) => i !== idx);
+      if (next.length > 0 && !next.some((i) => i.isPrimary)) {
+        next[0].isPrimary = true;
+      }
+      return { ...prev, images: next.map((img, i) => ({ ...img, order: i + 1 })) };
+    });
+  };
 
   const handleStatusChange = async (productId: string, status: ProductLifecycleStatus) => {
     try {
@@ -148,73 +322,166 @@ export const AdminProductsPanel: React.FC = () => {
     }
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormErr(null);
-    setCreating(true);
+  const handleExportCsv = async () => {
     try {
-      await apiRequest('/api/v1/catalog/admin/products', {
-        method: 'POST',
-        body: {
-          name: form.name,
-          sku: form.sku,
-          categorySlug: form.categorySlug,
-          brandSlug: form.brandSlug,
-          modelNumber: form.modelNumber || undefined,
-          shortDescription: form.shortDescription,
-          fullDescription: form.fullDescription,
-          warrantySummary: form.warrantySummary,
-          gstRatePercent: form.gstRatePercent,
-          status: form.status,
-          featured: form.featured,
-          isDeal: form.isDeal,
-          isBestSeller: false,
-          tags: [form.categorySlug, form.brandSlug],
-          specifications: form.specifications,
-          images: [{ url: form.imageUrl, alt: form.name, isPrimary: true, order: 1 }],
-          variants: form.variants.map((v, i) => ({
-            sku: v.sku || `${form.sku}-V${i + 1}`,
-            label: v.label,
-            attributes: { Config: v.label },
-            mrpPaise: rupeesToPaise(v.mrpRupees),
-            sellingPricePaise: rupeesToPaise(v.sellingRupees),
-            initialStock: v.initialStock,
-            lowStockThreshold: v.lowStockThreshold,
-            active: true,
-          })),
-        },
+      const token = getAuthToken();
+      const res = await fetch('/api/v1/catalog/admin/products/export-csv', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
       });
-      setCreateOpen(false);
-      showToast(`Created product "${form.name}"`);
+      if (!res.ok) throw new Error('CSV export failed.');
+      const text = await res.text();
+      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sarwadnya-products.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported product catalogue CSV');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Export failed');
+    }
+  };
+
+  const handleImportCsv = async () => {
+    setCsvImporting(true);
+    setCsvResult(null);
+    try {
+      const res = await apiRequest<{
+        totalRows: number;
+        importedCount: number;
+        errorCount: number;
+        errors: Array<{ row: number; sku: string; message: string }>;
+      }>('/api/v1/catalog/admin/products/import-csv', {
+        method: 'POST',
+        body: { csvText },
+      });
+      setCsvResult(res);
+      showToast(`Imported ${res.importedCount} of ${res.totalRows} row(s)`);
       loadData();
     } catch (err) {
-      setFormErr(err instanceof Error ? err.message : 'Unable to create product.');
+      showToast(err instanceof Error ? err.message : 'CSV import failed');
     } finally {
-      setCreating(false);
+      setCsvImporting(false);
+    }
+  };
+
+  const downloadErrorReport = () => {
+    if (!csvResult || csvResult.errors.length === 0) return;
+    const lines = ['row,sku,error', ...csvResult.errors.map((e) => `${e.row},"${e.sku}","${e.message.replace(/"/g, '""')}"`)];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'csv-import-errors.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormErr(null);
+    if (form.images.length === 0) {
+      setFormErr('Please upload or include at least one product image.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const orderedImages = [...form.images]
+        .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.order - b.order)
+        .map((img, i) => ({ ...img, isPrimary: i === 0, order: i + 1 }));
+
+      const payload = {
+        name: form.name,
+        sku: form.sku,
+        categorySlug: form.categorySlug,
+        brandSlug: form.brandSlug,
+        modelNumber: form.modelNumber || undefined,
+        shortDescription: form.shortDescription,
+        fullDescription: form.fullDescription,
+        warrantySummary: form.warrantySummary,
+        gstRatePercent: form.gstRatePercent,
+        status: form.status,
+        featured: form.featured,
+        isDeal: form.isDeal,
+        isBestSeller: false,
+        tags: [form.categorySlug, form.brandSlug],
+        specifications: form.specifications,
+        images: orderedImages,
+        variants: form.variants.map((v, i) => ({
+          id: v.id,
+          sku: v.sku || `${form.sku}-V${i + 1}`,
+          label: v.label,
+          attributes: { Config: v.label },
+          mrpPaise: rupeesToPaise(v.mrpRupees),
+          sellingPricePaise: rupeesToPaise(v.sellingRupees),
+          initialStock: v.initialStock,
+          lowStockThreshold: v.lowStockThreshold,
+          active: true,
+        })),
+      };
+
+      if (editingProductId) {
+        await apiRequest(`/api/v1/catalog/admin/products/${editingProductId}`, {
+          method: 'PUT',
+          body: payload,
+        });
+        showToast(`Updated product "${form.name}"`);
+      } else {
+        await apiRequest('/api/v1/catalog/admin/products', {
+          method: 'POST',
+          body: payload,
+        });
+        showToast(`Created product "${form.name}"`);
+      }
+      setModalOpen(false);
+      loadData();
+    } catch (err) {
+      setFormErr(err instanceof Error ? err.message : 'Unable to save product.');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-display font-bold text-slate-900">Products &amp; Catalogue</h1>
           <p className="text-sm text-slate-600">
-            Manage multi-variant SKUs, dynamic category specifications, and lifecycle states independently
-            from live inventory balances.
+            Create, edit, upload local images, manage lifecycle states, or bulk import/export via CSV.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFormErr(null);
-            setCreateOpen(true);
-          }}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4" />
-          Add Product
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCsvResult(null);
+              setCsvOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Bulk CSV Import
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#102A43] hover:bg-[#1B4F9C] rounded-lg whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            Add Product
+          </button>
+        </div>
       </div>
 
       {/* Filters & Bulk Actions */}
@@ -272,8 +539,72 @@ export const AdminProductsPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Catalogue Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+      {/* Mobile Card List (Zero Horizontal Overflow on Phones) */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
+            Loading catalogue...
+          </div>
+        ) : (
+          products.map((p) => (
+            <div key={p.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900 text-sm">{p.name}</p>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    {p.sku} · {p.categoryName} · {p.variants.length} variant(s)
+                  </p>
+                </div>
+                <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">
+                  {formatINR(p.lowestEffectivePricePaise)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <StockStatusLabel status={p.overallStockStatus} available={p.totalAvailable} showExactCount />
+                <select
+                  value={p.status}
+                  onChange={(e) => handleStatusChange(p.id, e.target.value as ProductLifecycleStatus)}
+                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded bg-white capitalize"
+                >
+                  <option value="draft">Draft</option>
+                  <option value="published">Published</option>
+                  <option value="unpublished">Unpublished</option>
+                  <option value="archived">Archived</option>
+                  <option value="discontinued">Discontinued</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(p)}
+                  className="flex-1 py-2 font-semibold border border-slate-300 rounded-lg inline-flex items-center justify-center gap-1"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDuplicate(p.id)}
+                  className="flex-1 py-2 font-semibold border border-slate-300 rounded-lg inline-flex items-center justify-center gap-1"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(p.id, false)}
+                  className="px-3 py-2 font-semibold border border-amber-300 text-amber-800 rounded-lg"
+                >
+                  Archive
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Catalogue Table */}
+      <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
@@ -322,10 +653,21 @@ export const AdminProductsPanel: React.FC = () => {
                     />
                   </td>
                   <td className="py-3 px-4">
-                    <p className="font-semibold text-slate-900">{p.name}</p>
-                    <p className="font-mono text-[11px] text-slate-500">
-                      {p.sku} · {p.variants.length} variant(s)
-                    </p>
+                    <div className="flex items-center gap-2.5">
+                      {p.images[0]?.url && (
+                        <img
+                          src={p.images[0].url}
+                          alt={p.name}
+                          className="w-10 h-8 object-cover rounded border border-slate-200 shrink-0"
+                        />
+                      )}
+                      <div>
+                        <p className="font-semibold text-slate-900">{p.name}</p>
+                        <p className="font-mono text-[11px] text-slate-500">
+                          {p.sku} · {p.variants.length} variant(s) · {p.images.length} img
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="py-3 px-4 text-slate-600">
                     {p.categoryName} · {p.brandName}
@@ -356,7 +698,15 @@ export const AdminProductsPanel: React.FC = () => {
                     />
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(p)}
+                        title="Edit product"
+                        className="p-1.5 text-slate-600 hover:text-[#1B4F9C] border border-slate-200 rounded hover:bg-blue-50"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDuplicate(p.id)}
@@ -390,20 +740,20 @@ export const AdminProductsPanel: React.FC = () => {
         </table>
       </div>
 
-      {/* Create Product Modal with Dynamic Category Spec Template */}
-      {createOpen && (
+      {/* Create / Edit Product Modal with Multi-Image Local Upload & Dynamic Specs */}
+      {modalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col">
+          <div className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-2xl max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
               <h2 className="text-base font-display font-bold text-slate-900">
-                Create Product &amp; Dynamic Specifications
+                {editingProductId ? 'Edit Product Details & Media' : 'Create Product & Dynamic Specifications'}
               </h2>
-              <button type="button" onClick={() => setCreateOpen(false)} className="p-1 text-slate-500">
+              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-slate-500">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateProduct} className="p-6 overflow-y-auto space-y-5 text-xs">
+            <form onSubmit={handleSaveProduct} className="p-6 overflow-y-auto space-y-5 text-xs">
               {formErr && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
                   {formErr}
@@ -434,7 +784,7 @@ export const AdminProductsPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Initial Lifecycle</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Lifecycle State</label>
                   <select
                     value={form.status}
                     onChange={(e) =>
@@ -445,6 +795,8 @@ export const AdminProductsPanel: React.FC = () => {
                     <option value="published">Published (Live)</option>
                     <option value="draft">Draft</option>
                     <option value="unpublished">Unpublished</option>
+                    <option value="archived">Archived</option>
+                    <option value="discontinued">Discontinued</option>
                   </select>
                 </div>
                 <div>
@@ -455,8 +807,7 @@ export const AdminProductsPanel: React.FC = () => {
                       setForm({
                         ...form,
                         categorySlug: e.target.value,
-                        imageUrl: DEFAULT_IMAGES[e.target.value] || DEFAULT_IMAGES.laptops,
-                        specifications: {},
+                        specifications: editingProductId ? form.specifications : {},
                       })
                     }
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
@@ -489,7 +840,6 @@ export const AdminProductsPanel: React.FC = () => {
                     required
                     value={form.shortDescription}
                     onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
-                    placeholder="Concise summary for product card..."
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                   />
                 </div>
@@ -500,9 +850,103 @@ export const AdminProductsPanel: React.FC = () => {
                     rows={2}
                     value={form.fullDescription}
                     onChange={(e) => setForm({ ...form, fullDescription: e.target.value })}
-                    placeholder="Detailed retail overview, warranty and included accessories..."
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                   />
+                </div>
+              </div>
+
+              {/* Multi-Image Local/Cloudinary Upload Manager */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display font-bold text-slate-900">
+                      Product Gallery ({form.images.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Upload JPG, PNG, WebP, or SVG (max 5 MB). Saved to local storage automatically (or
+                      Cloudinary when configured).
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-[#102A43] hover:bg-[#1B4F9C] rounded-lg cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    {uploadingImage ? 'Uploading...' : 'Upload Images'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                      multiple
+                      disabled={uploadingImage}
+                      onChange={(e) => handleUploadImageFiles(e.target.files)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-2">
+                  {form.images.map((img, idx) => (
+                    <div
+                      key={`${img.id}-${idx}`}
+                      className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-lg"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.alt}
+                        className="w-14 h-11 object-cover rounded border border-slate-200 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <input
+                          type="text"
+                          value={img.alt}
+                          onChange={(e) => {
+                            const next = [...form.images];
+                            next[idx] = { ...img, alt: e.target.value };
+                            setForm({ ...form, images: next });
+                          }}
+                          placeholder="Image alt text"
+                          className="w-full px-2 py-1 text-[11px] border border-slate-300 rounded"
+                        />
+                        <p className="text-[10px] font-mono text-slate-400 truncate">{img.url}</p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setCoverImage(idx)}
+                          title="Set as cover image"
+                          className={`px-2 py-1 text-[11px] font-semibold rounded border ${
+                            img.isPrimary
+                              ? 'bg-amber-50 border-amber-300 text-amber-800'
+                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <Star className={`w-3 h-3 inline mr-0.5 ${img.isPrimary ? 'fill-amber-500' : ''}`} />
+                          {img.isPrimary ? 'Cover' : 'Set Cover'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveImage(idx, -1)}
+                          className="p-1 border border-slate-200 rounded hover:bg-slate-50"
+                          aria-label="Move image up"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveImage(idx, 1)}
+                          className="p-1 border border-slate-200 rounded hover:bg-slate-50"
+                          aria-label="Move image down"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(idx)}
+                          className="p-1 border border-red-200 text-red-600 rounded hover:bg-red-50"
+                          aria-label="Remove image"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -569,7 +1013,7 @@ export const AdminProductsPanel: React.FC = () => {
                 </div>
               )}
 
-              {/* Variants & Initial Stock */}
+              {/* Variants & Pricing */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display font-bold text-slate-900">Variants, Pricing (₹) &amp; Stock</h3>
@@ -591,7 +1035,7 @@ export const AdminProductsPanel: React.FC = () => {
                         ],
                       })
                     }
-                    className="text-blue-800 font-semibold hover:underline"
+                    className="text-[#1B4F9C] font-semibold hover:underline"
                   >
                     + Add Variant
                   </button>
@@ -661,36 +1105,40 @@ export const AdminProductsPanel: React.FC = () => {
                         className="w-full px-2 py-1.5 font-mono border border-slate-300 rounded"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-500">Opening Stock</label>
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        value={v.initialStock}
-                        onChange={(e) => {
-                          const next = [...form.variants];
-                          next[idx].initialStock = Number(e.target.value);
-                          setForm({ ...form, variants: next });
-                        }}
-                        className="w-full px-2 py-1.5 font-mono border border-slate-300 rounded"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-500">Low Threshold</label>
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        value={v.lowStockThreshold}
-                        onChange={(e) => {
-                          const next = [...form.variants];
-                          next[idx].lowStockThreshold = Number(e.target.value);
-                          setForm({ ...form, variants: next });
-                        }}
-                        className="w-full px-2 py-1.5 font-mono border border-slate-300 rounded"
-                      />
-                    </div>
+                    {!editingProductId && (
+                      <>
+                        <div>
+                          <label className="block text-[11px] text-slate-500">Opening Stock</label>
+                          <input
+                            type="number"
+                            required
+                            min={0}
+                            value={v.initialStock}
+                            onChange={(e) => {
+                              const next = [...form.variants];
+                              next[idx].initialStock = Number(e.target.value);
+                              setForm({ ...form, variants: next });
+                            }}
+                            className="w-full px-2 py-1.5 font-mono border border-slate-300 rounded"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500">Low Threshold</label>
+                          <input
+                            type="number"
+                            required
+                            min={0}
+                            value={v.lowStockThreshold}
+                            onChange={(e) => {
+                              const next = [...form.variants];
+                              next[idx].lowStockThreshold = Number(e.target.value);
+                              setForm({ ...form, variants: next });
+                            }}
+                            className="w-full px-2 py-1.5 font-mono border border-slate-300 rounded"
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
@@ -698,20 +1146,112 @@ export const AdminProductsPanel: React.FC = () => {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(false)}
+                  onClick={() => setModalOpen(false)}
                   className="px-4 py-2 font-semibold border border-slate-300 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={creating}
-                  className="px-5 py-2 font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+                  disabled={saving || uploadingImage}
+                  className="px-5 py-2 font-semibold text-white bg-[#102A43] rounded-lg hover:bg-[#1B4F9C] disabled:opacity-60"
                 >
-                  {creating ? 'Creating...' : 'Save Product'}
+                  {saving ? 'Saving...' : editingProductId ? 'Save Changes' : 'Create Product'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk CSV Import Modal */}
+      {csvOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h2 className="text-base font-display font-bold text-slate-900">
+                Bulk Product CSV Import
+              </h2>
+              <button type="button" onClick={() => setCsvOpen(false)} className="p-1 text-slate-500">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4 text-xs">
+              <p className="text-slate-600">
+                Upload a CSV file or paste rows below. Required columns: <code className="font-mono">sku, name, mrpInr, sellingPriceInr</code>. Duplicate SKUs are detected safely and returned in a downloadable row-level error report.
+              </p>
+
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-300 rounded-lg font-semibold cursor-pointer hover:bg-slate-50">
+                <Upload className="w-3.5 h-3.5" />
+                Load .csv File
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setCsvText(await f.text());
+                  }}
+                />
+              </label>
+
+              <textarea
+                rows={7}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                className="w-full p-3 font-mono text-[11px] border border-slate-300 rounded-lg"
+              />
+
+              {csvResult && (
+                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-slate-900">
+                      Imported {csvResult.importedCount} / {csvResult.totalRows} row(s) ·{' '}
+                      <span className={csvResult.errorCount > 0 ? 'text-red-700' : 'text-emerald-700'}>
+                        {csvResult.errorCount} error(s)
+                      </span>
+                    </p>
+                    {csvResult.errorCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={downloadErrorReport}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 font-semibold border border-red-300 text-red-700 rounded hover:bg-red-50"
+                      >
+                        <Download className="w-3 h-3" />
+                        Download Error Report CSV
+                      </button>
+                    )}
+                  </div>
+                  {csvResult.errors.length > 0 && (
+                    <ul className="space-y-1 text-[11px] text-red-700 max-h-32 overflow-y-auto">
+                      {csvResult.errors.map((err, i) => (
+                        <li key={i}>
+                          Row {err.row} ({err.sku}): {err.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setCsvOpen(false)}
+                  className="px-4 py-2 font-semibold border border-slate-300 rounded-lg"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={csvImporting}
+                  onClick={handleImportCsv}
+                  className="px-5 py-2 font-semibold text-white bg-[#102A43] hover:bg-[#1B4F9C] rounded-lg disabled:opacity-60"
+                >
+                  {csvImporting ? 'Importing...' : 'Run Bulk Import'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -804,7 +1344,7 @@ export const AdminInventoryPanel: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-medium">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-medium">
           {(
             [
               { id: 'balances', label: `SKU Balances (${balances.length})` },
@@ -840,59 +1380,104 @@ export const AdminInventoryPanel: React.FC = () => {
       </div>
 
       {tab === 'balances' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
-                <th className="py-3 px-4">SKU &amp; Product</th>
-                <th className="py-3 px-4 text-right">On-Hand</th>
-                <th className="py-3 px-4 text-right">Reserved</th>
-                <th className="py-3 px-4 text-right">Available</th>
-                <th className="py-3 px-4 text-right">Low Threshold</th>
-                <th className="py-3 px-4">Derived State</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {balances.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4">
+        <>
+          <div className="md:hidden space-y-3">
+            {balances.map((b) => (
+              <div key={b.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
                     <p className="font-semibold text-slate-900">{b.productName}</p>
                     <p className="font-mono text-[11px] text-slate-500">
                       {b.sku} · {b.variantLabel}
                     </p>
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold">{b.onHand}</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-amber-700">{b.reserved}</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
-                    {b.available}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-500">
-                    ≤ {b.lowStockThreshold}
-                  </td>
-                  <td className="py-3 px-4">
-                    <StockStatusLabel status={b.stockStatus} />
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdjustTarget(b);
-                        setDelta(5);
-                        setReason('purchase_receipt');
-                        setNewThreshold(b.lowStockThreshold);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 border border-slate-300 rounded-md hover:bg-slate-100 whitespace-nowrap"
-                    >
-                      <PackagePlus className="w-3.5 h-3.5" />
-                      Receive / Adjust
-                    </button>
-                  </td>
+                  </div>
+                  <StockStatusLabel status={b.stockStatus} />
+                </div>
+                <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-50 rounded-lg text-center font-mono">
+                  <div>
+                    <p className="text-[10px] text-slate-500">On-Hand</p>
+                    <p className="font-bold text-slate-900">{b.onHand}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-500">Reserved</p>
+                    <p className="font-bold text-amber-700">{b.reserved}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-500">Available</p>
+                    <p className="font-bold text-emerald-700">{b.available}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdjustTarget(b);
+                    setDelta(5);
+                    setReason('purchase_receipt');
+                    setNewThreshold(b.lowStockThreshold);
+                  }}
+                  className="w-full py-2 font-semibold border border-slate-300 rounded-lg inline-flex items-center justify-center gap-1.5"
+                >
+                  <PackagePlus className="w-3.5 h-3.5" />
+                  Receive / Adjust Stock
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                  <th className="py-3 px-4">SKU &amp; Product</th>
+                  <th className="py-3 px-4 text-right">On-Hand</th>
+                  <th className="py-3 px-4 text-right">Reserved</th>
+                  <th className="py-3 px-4 text-right">Available</th>
+                  <th className="py-3 px-4 text-right">Low Threshold</th>
+                  <th className="py-3 px-4">Derived State</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {balances.map((b) => (
+                  <tr key={b.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-4">
+                      <p className="font-semibold text-slate-900">{b.productName}</p>
+                      <p className="font-mono text-[11px] text-slate-500">
+                        {b.sku} · {b.variantLabel}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold">{b.onHand}</td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-amber-700">{b.reserved}</td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                      {b.available}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-500">
+                      ≤ {b.lowStockThreshold}
+                    </td>
+                    <td className="py-3 px-4">
+                      <StockStatusLabel status={b.stockStatus} />
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdjustTarget(b);
+                          setDelta(5);
+                          setReason('purchase_receipt');
+                          setNewThreshold(b.lowStockThreshold);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 border border-slate-300 rounded-md hover:bg-slate-100 whitespace-nowrap"
+                      >
+                        <PackagePlus className="w-3.5 h-3.5" />
+                        Receive / Adjust
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {tab === 'ledger' && (
@@ -1015,10 +1600,9 @@ export const AdminInventoryPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Low Stock Threshold</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Low-Stock Alert ≤</label>
                   <input
                     type="number"
-                    required
                     min={0}
                     value={newThreshold}
                     onChange={(e) => setNewThreshold(Number(e.target.value))}
@@ -1034,27 +1618,27 @@ export const AdminInventoryPanel: React.FC = () => {
                   onChange={(e) => setReason(e.target.value as StockAdjustmentReason)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                 >
-                  <option value="purchase_receipt">Purchase / Stock Receipt (+)</option>
-                  <option value="manual_stock_count">Manual Stock Count Correction</option>
-                  <option value="damaged_goods">Damaged / Unsellable Goods (−)</option>
-                  <option value="loss_shrinkage">Loss / Shrinkage (−)</option>
-                  <option value="return_inspected_restock">Returned &amp; Inspected Sellable (+)</option>
-                  <option value="correction">Administrative Correction</option>
+                  <option value="purchase_receipt">Purchase Receipt (New Stock Inward)</option>
+                  <option value="manual_stock_count">Manual Stock Count Reconciliation</option>
+                  <option value="return_inspected_restock">Inspected Return Restock</option>
+                  <option value="damaged_goods">Damaged Goods Write-Off</option>
+                  <option value="loss_shrinkage">Loss / Shrinkage</option>
+                  <option value="correction">Inventory Correction</option>
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Audit Note</label>
+                <label className="block font-semibold text-slate-700 mb-1">Audit Note (Optional)</label>
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. Received distributor invoice #INV-409"
+                  placeholder="Supplier invoice # or inspection remark..."
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setAdjustTarget(null)}
@@ -1064,7 +1648,7 @@ export const AdminInventoryPanel: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+                  className="px-4 py-2 font-semibold text-white bg-[#102A43] rounded-lg hover:bg-[#1B4F9C]"
                 >
                   Record Stock Movement
                 </button>

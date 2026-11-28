@@ -11,10 +11,29 @@ import { apiRequest, setAuthToken } from '../services/api';
 
 // ==================== CONFIG & THEME CONTEXT ====================
 
+export interface StoreCapabilities {
+  onlinePaymentAvailable: boolean;
+  onlinePaymentIsMock: boolean;
+  codEnabled: boolean;
+  shippingMode: 'shiprocket' | 'mock' | 'manual';
+  googleSignInAvailable: boolean;
+  googleClientId: string | null;
+}
+
+const DEFAULT_CAPABILITIES: StoreCapabilities = {
+  onlinePaymentAvailable: false,
+  onlinePaymentIsMock: false,
+  codEnabled: true,
+  shippingMode: 'manual',
+  googleSignInAvailable: false,
+  googleClientId: null,
+};
+
 interface ConfigContextValue {
   config: BusinessConfig | null;
   categories: Category[];
   brands: Brand[];
+  capabilities: StoreCapabilities;
   storageMode: 'mongodb' | 'local_json';
   loading: boolean;
   refreshConfig: () => Promise<void>;
@@ -23,7 +42,7 @@ interface ConfigContextValue {
 
 const ConfigContext = createContext<ConfigContextValue | null>(null);
 
-function applyThemeTokensToDocument(tokens: ThemeTokens) {
+function applyThemeTokensToDocument(tokens: ThemeTokens, faviconUrl?: string) {
   const root = document.documentElement;
   root.style.setProperty('--sc-primary', tokens.primary);
   root.style.setProperty('--sc-secondary', tokens.secondary);
@@ -36,6 +55,13 @@ function applyThemeTokensToDocument(tokens: ThemeTokens) {
   root.style.setProperty('--sc-btn-text', tokens.buttonText);
   root.style.setProperty('--sc-border', tokens.border);
 
+  if (tokens.fontDisplay) {
+    root.style.setProperty('--font-display', `'${tokens.fontDisplay}', system-ui, -apple-system, sans-serif`);
+  }
+  if (tokens.fontBody) {
+    root.style.setProperty('--font-body', `'${tokens.fontBody}', system-ui, -apple-system, sans-serif`);
+  }
+
   const radiusMap = {
     sharp: ['0.25rem', '0.375rem'],
     balanced: ['0.5rem', '0.75rem'],
@@ -44,12 +70,23 @@ function applyThemeTokensToDocument(tokens: ThemeTokens) {
   const [rSm, rLg] = radiusMap[tokens.borderRadius] || radiusMap.balanced;
   root.style.setProperty('--sc-radius', rSm);
   root.style.setProperty('--sc-radius-lg', rLg);
+
+  if (faviconUrl) {
+    let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = faviconUrl;
+  }
 }
 
 export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [config, setConfig] = useState<BusinessConfig | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [capabilities, setCapabilities] = useState<StoreCapabilities>(DEFAULT_CAPABILITIES);
   const [storageMode, setStorageMode] = useState<'mongodb' | 'local_json'>('local_json');
   const [loading, setLoading] = useState(true);
 
@@ -60,13 +97,18 @@ export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         categories: Category[];
         brands: Brand[];
         storageMode: 'mongodb' | 'local_json';
+        capabilities?: StoreCapabilities;
       }>('/api/v1/config/public');
       setConfig(data.config);
       setCategories(data.categories);
       setBrands(data.brands);
       setStorageMode(data.storageMode);
-      applyThemeTokensToDocument(data.config.theme.published);
-      document.title = `${data.config.businessName} — ${data.config.tagline}`;
+      if (data.capabilities) {
+        setCapabilities(data.capabilities);
+      }
+      applyThemeTokensToDocument(data.config.theme.published, data.config.faviconUrl);
+      document.title =
+        data.config.seo?.metaTitle || `${data.config.businessName} — ${data.config.tagline}`;
     } catch (err) {
       console.error('Failed to load business config:', err);
     } finally {
@@ -88,7 +130,16 @@ export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <ConfigContext.Provider
-      value={{ config, categories, brands, storageMode, loading, refreshConfig, isFeatureActive }}
+      value={{
+        config,
+        categories,
+        brands,
+        capabilities,
+        storageMode,
+        loading,
+        refreshConfig,
+        isFeatureActive,
+      }}
     >
       {children}
     </ConfigContext.Provider>
@@ -107,9 +158,16 @@ interface AuthContextValue {
   user: UserPublic | null;
   needsOwnerSetup: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<UserPublic>;
+  login: (identifier: string, password: string) => Promise<UserPublic>;
   register: (input: { name: string; email: string; password: string; phone?: string }) => Promise<UserPublic>;
-  bootstrapOwner: (input: { name: string; email: string; password: string; phone?: string }) => Promise<UserPublic>;
+  bootstrapOwner: (input: {
+    name: string;
+    username?: string;
+    email: string;
+    password: string;
+    phone?: string;
+  }) => Promise<UserPublic>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<UserPublic>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUserDirect: (u: UserPublic) => void;
@@ -143,10 +201,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
     const res = await apiRequest<{ user: UserPublic; token: string }>('/api/v1/auth/login', {
       method: 'POST',
-      body: { email, password },
+      body: { identifier, password },
     });
     setAuthToken(res.token);
     setUser(res.user);
@@ -163,7 +221,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.user;
   };
 
-  const bootstrapOwner = async (input: { name: string; email: string; password: string; phone?: string }) => {
+  const bootstrapOwner = async (input: {
+    name: string;
+    username?: string;
+    email: string;
+    password: string;
+    phone?: string;
+  }) => {
     const res = await apiRequest<{ user: UserPublic; token: string }>('/api/v1/auth/bootstrap-owner', {
       method: 'POST',
       body: input,
@@ -171,6 +235,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthToken(res.token);
     setUser(res.user);
     setNeedsOwnerSetup(false);
+    return res.user;
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const res = await apiRequest<{ user: UserPublic }>('/api/v1/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    });
+    setUser(res.user);
     return res.user;
   };
 
@@ -192,6 +265,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         register,
         bootstrapOwner,
+        changePassword,
         logout,
         refreshUser,
         setUserDirect: setUser,

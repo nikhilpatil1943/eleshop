@@ -77,7 +77,7 @@ router.get('/form-templates', async (_req, res, next) => {
 // Admin Catalogue Endpoints
 router.get(
   '/admin/products',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager', 'content_manager', 'staff'),
   async (req, res, next) => {
     try {
       const q = req.query;
@@ -210,6 +210,43 @@ router.post(
         updated.push(pid);
       }
       res.json({ success: true, data: { updatedCount: updated.length, status: req.body.status } });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.get(
+  '/admin/products/export-csv',
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager'),
+  async (_req, res, next) => {
+    try {
+      const csv = await catalogService.exportProductsCsv();
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="sarwadnya-products.csv"');
+      res.send(csv);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const importCsvSchema = z.object({
+  csvText: z.string().min(10, 'CSV text is required').max(2_000_000),
+});
+
+router.post(
+  '/admin/products/import-csv',
+  requireRole('super_admin', 'owner', 'admin', 'product_manager'),
+  validateBody(importCsvSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const result = await catalogService.importProductsCsv(req.body.csvText, {
+        id: req.user!.sub,
+        name: req.user!.name,
+        role: req.user!.role,
+      });
+      res.status(201).json({ success: true, data: result });
     } catch (err) {
       next(err);
     }

@@ -38,13 +38,12 @@ type CustomerRoute =
   | { view: 'repair-booking' };
 
 interface CustomerPortalProps {
-  onOpenPortal: (portal: 'customer' | 'shop-admin' | 'platform-admin') => void;
-  onOpenAuth: (tab?: 'login' | 'register' | 'claim_owner') => void;
+  onOpenAuth: (tab?: 'login' | 'register') => void;
 }
 
-export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, onOpenAuth }) => {
+export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenAuth }) => {
   const { config, categories, brands, isFeatureActive } = useConfig();
-  const { user, isShopStaff, isSuperAdmin, needsOwnerSetup } = useAuth();
+  const { user } = useAuth();
   const { totalCount, setDrawerOpen } = useCart();
 
   const [route, setRoute] = useState<CustomerRoute>({ view: 'home' });
@@ -417,12 +416,24 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, on
                 <div className="lg:col-span-6 sc-canvas border sc-border rounded-xl p-6 space-y-2.5 text-sm">
                   <p className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 sc-text-primary shrink-0 mt-0.5" />
-                    <span>{config.branch.addressPlaceholder}</span>
+                    <span>
+                      {config.branch.addressPlaceholder && !config.branch.addressPlaceholder.startsWith('[')
+                        ? config.branch.addressPlaceholder
+                        : `${config.branch.city}, ${config.branch.state} ${config.branch.pincode || ''}`.trim()}
+                    </span>
                   </p>
-                  <p className="text-xs sc-text-muted">Phone: {config.branch.phonePlaceholder}</p>
-                  <p className="text-xs sc-text-muted">Email: {config.branch.emailPlaceholder}</p>
-                  <p className="text-xs sc-text-muted">Hours: {config.branch.hoursPlaceholder}</p>
-                  <p className="text-xs font-mono sc-text-muted">GSTIN: {config.branch.gstPlaceholder}</p>
+                  {config.branch.phonePlaceholder && !config.branch.phonePlaceholder.startsWith('[') && (
+                    <p className="text-xs sc-text-muted">Phone: {config.branch.phonePlaceholder}</p>
+                  )}
+                  {config.branch.emailPlaceholder && !config.branch.emailPlaceholder.startsWith('[') && (
+                    <p className="text-xs sc-text-muted">Email: {config.branch.emailPlaceholder}</p>
+                  )}
+                  {config.branch.hoursPlaceholder && !config.branch.hoursPlaceholder.startsWith('[') && (
+                    <p className="text-xs sc-text-muted">Hours: {config.branch.hoursPlaceholder}</p>
+                  )}
+                  {config.branch.gstPlaceholder && !config.branch.gstPlaceholder.startsWith('[') && (
+                    <p className="text-xs font-mono sc-text-muted">GSTIN: {config.branch.gstPlaceholder}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -436,7 +447,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, on
 
   return (
     <div className="min-h-screen flex flex-col sc-canvas">
-      {/* Slim Utility & Announcement Strip (<= 36px height) */}
+      {/* Slim Utility & Announcement Strip (<= 36px height, strictly customer-facing) */}
       {config.announcementEnabled && !bannerDismissed && (
         <div
           className="text-white text-xs px-4 py-2"
@@ -444,36 +455,14 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, on
         >
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <p className="truncate">{config.announcementText}</p>
-            <div className="flex items-center gap-4 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  isShopStaff
-                    ? onOpenPortal('shop-admin')
-                    : onOpenAuth(needsOwnerSetup ? 'claim_owner' : 'login')
-                }
-                className="underline hover:opacity-90 whitespace-nowrap font-medium"
-              >
-                {isShopStaff ? 'Shop Portal' : needsOwnerSetup ? 'Claim Owner Portal' : 'Staff Login'}
-              </button>
-              {isSuperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => onOpenPortal('platform-admin')}
-                  className="underline hover:opacity-90 whitespace-nowrap font-medium hidden sm:inline"
-                >
-                  Platform Admin
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setBannerDismissed(true)}
-                aria-label="Dismiss announcement"
-                className="opacity-75 hover:opacity-100"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setBannerDismissed(true)}
+              aria-label="Dismiss announcement"
+              className="opacity-75 hover:opacity-100 shrink-0 p-1"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
@@ -631,32 +620,6 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, on
                 Repair Booking
               </button>
             )}
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  isShopStaff
-                    ? onOpenPortal('shop-admin')
-                    : onOpenAuth(needsOwnerSetup ? 'claim_owner' : 'login');
-                }}
-                className="text-xs font-semibold sc-text-primary underline"
-              >
-                {isShopStaff ? 'Open Shop Admin Portal' : 'Owner / Staff Portal'}
-              </button>
-              {isSuperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenPortal('platform-admin');
-                  }}
-                  className="text-xs font-semibold text-slate-700 underline"
-                >
-                  Platform Super-Admin
-                </button>
-              )}
-            </div>
           </div>
         )}
       </header>
@@ -861,39 +824,17 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ onOpenPortal, on
             ))}
           </div>
 
-          <div className="md:col-span-4 space-y-2 text-xs">
-            <h3 className="text-sm font-display font-bold text-white mb-2">Portals &amp; Policies</h3>
-            <p className="text-slate-400 leading-relaxed">{config.policies.warrantyPolicy}</p>
-            <div className="pt-3 flex flex-wrap gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  isShopStaff
-                    ? onOpenPortal('shop-admin')
-                    : onOpenAuth(needsOwnerSetup ? 'claim_owner' : 'login')
-                }
-                className="text-sky-300 hover:text-white underline font-medium"
-              >
-                Shop Admin Portal
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  isSuperAdmin
-                    ? onOpenPortal('platform-admin')
-                    : onOpenAuth(needsOwnerSetup ? 'claim_owner' : 'login')
-                }
-                className="text-sky-300 hover:text-white underline font-medium"
-              >
-                Platform Super-Admin
-              </button>
-            </div>
+          <div className="md:col-span-4 space-y-2.5 text-xs">
+            <h3 className="text-sm font-display font-bold text-white mb-2">Warranty &amp; Store Policies</h3>
+            <p className="text-slate-300/90 leading-relaxed">{config.policies.warrantyPolicy}</p>
+            <p className="text-slate-400 leading-relaxed">{config.policies.shippingPolicy}</p>
+            <p className="text-slate-400 leading-relaxed">{config.policies.returnPolicy}</p>
           </div>
         </div>
         <div className="border-t border-white/10 py-4 px-4 sm:px-6 text-xs text-slate-400">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>© {new Date().getFullYear()} {config.businessName}. All rights reserved.</span>
-            <span>Configuration-Driven Retail Commerce Platform</span>
+            <span>{config.branch.city}, {config.branch.state}</span>
           </div>
         </div>
       </footer>

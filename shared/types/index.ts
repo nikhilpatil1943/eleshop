@@ -3,7 +3,9 @@ export type UserRole =
   | 'owner'
   | 'admin'
   | 'product_manager'
+  | 'inventory_manager'
   | 'order_manager'
+  | 'content_manager'
   | 'staff'
   | 'customer';
 
@@ -70,6 +72,8 @@ export interface ThemeTokens {
   buttonText: string;
   border: string;
   borderRadius: 'sharp' | 'balanced' | 'rounded';
+  fontDisplay?: string;
+  fontBody?: string;
 }
 
 export interface ThemePreset {
@@ -101,6 +105,15 @@ export interface HomepageSectionConfig {
   order: number;
 }
 
+export interface NavigationItemConfig {
+  id: string;
+  label: string;
+  categorySlug: string;
+  visible: boolean;
+  order: number;
+}
+export type NavigationItem = NavigationItemConfig;
+
 export interface HeroSlide {
   id: string;
   kicker: string;
@@ -116,12 +129,14 @@ export interface StoreBranchInfo {
   branchName: string;
   city: string;
   state: string;
+  pincode?: string;
   country: string;
   addressPlaceholder: string;
   phonePlaceholder: string;
   emailPlaceholder: string;
   hoursPlaceholder: string;
   gstPlaceholder: string;
+  mapUrl?: string;
   verified: boolean;
 }
 
@@ -140,6 +155,7 @@ export interface PricingDisplaySettings {
 export interface InventorySettings {
   branchId: string;
   showExactStockToCustomer: boolean;
+  hideOutOfStock?: boolean;
   reservationTtlMinutes: number;
   lowStockLabel: string;
   inStockLabel: string;
@@ -149,8 +165,11 @@ export interface InventorySettings {
 
 export interface BusinessConfig {
   configId: string;
+  configVersion?: number;
   businessName: string;
+  legalName?: string;
   tagline: string;
+  description?: string;
   currency: 'INR';
   currencySymbol: '₹';
   locale: 'en-IN';
@@ -160,13 +179,23 @@ export interface BusinessConfig {
   faviconUrl: string;
   announcementText: string;
   announcementEnabled: boolean;
+  seo?: {
+    title?: string;
+    description?: string;
+    keywords?: string[];
+    metaTitle?: string;
+    metaDescription?: string;
+    ogImageUrl?: string;
+  };
   branch: StoreBranchInfo;
   socialLinks: {
     instagram: string;
     facebook: string;
     youtube: string;
     whatsapp: string;
+    website?: string;
   };
+  navigation?: NavigationItemConfig[];
   theme: {
     activePresetId: string;
     published: ThemeTokens;
@@ -185,8 +214,10 @@ export interface BusinessConfig {
   };
   integrations: {
     paymentMode: 'razorpay_test_simulator' | 'razorpay_live';
+    razorpayEnabled?: boolean;
     codEnabled: boolean;
-    shippingMode: 'mock_adapter' | 'shiprocket_live';
+    shippingMode: 'manual_fulfilment' | 'mock_adapter' | 'shiprocket_live';
+    shiprocketEnabled?: boolean;
     mediaMode: 'local_assets' | 'cloudinary';
     googleSignInEnabled: boolean;
   };
@@ -196,6 +227,43 @@ export interface BusinessConfig {
     shippingPolicy: string;
   };
   updatedAt: string;
+  updatedBy?: string;
+}
+
+export interface ConfigBackupRecord {
+  id: string;
+  configVersion: number;
+  version?: number;
+  reason: string;
+  createdAt: string;
+  createdBy: string;
+  snapshot: BusinessConfig;
+}
+
+export interface IntegrationStatusItem {
+  key: 'mongodb' | 'razorpay' | 'shiprocket' | 'cloudinary' | 'google_auth';
+  name: string;
+  required: boolean;
+  enabledInConfig: boolean;
+  credentialsConfigured: boolean;
+  mockActive: boolean;
+  status: 'connected' | 'mock_mode' | 'not_configured' | 'disabled';
+  missingEnvVars: string[];
+  guidance: string;
+}
+
+export interface MediaAssetRecord {
+  id: string;
+  provider: 'local' | 'cloudinary';
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  url: string;
+  alt: string;
+  caption?: string;
+  uploadedBy: string;
+  createdAt: string;
 }
 
 export interface FormFieldDefinition {
@@ -364,7 +432,7 @@ export interface Campaign {
   name: string;
   description: string;
   discountType: 'percentage' | 'fixed';
-  discountValue: number; // percent (1-90) or fixed paise
+  discountValue: number;
   maxDiscountPaise?: number | null;
   scope: 'all' | 'category' | 'brand' | 'product';
   targetSlugs: string[];
@@ -383,7 +451,7 @@ export interface Coupon {
   code: string;
   description: string;
   discountType: 'percentage' | 'fixed';
-  discountValue: number; // percent or paise
+  discountValue: number;
   minOrderPaise: number;
   maxDiscountPaise?: number | null;
   categorySlugs: string[];
@@ -421,13 +489,17 @@ export interface Address {
 
 export interface UserPublic {
   id: string;
+  username?: string;
   email: string;
   name: string;
   phone?: string;
   role: UserRole;
+  isActive?: boolean;
+  mustChangePassword?: boolean;
   addresses: Address[];
   wishlistProductIds: string[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OrderItemSnapshot {
@@ -449,7 +521,7 @@ export interface OrderItemSnapshot {
 export interface ShipmentRecord {
   id: string;
   orderId: string;
-  provider: 'mock_adapter' | 'shiprocket';
+  provider: 'manual' | 'mock_adapter' | 'shiprocket';
   isSimulated: boolean;
   awbCode: string;
   courierName: string;
@@ -468,7 +540,7 @@ export interface PaymentRecord {
   id: string;
   orderId: string;
   method: PaymentMethod;
-  provider: 'razorpay_test' | 'cod';
+  provider: 'razorpay_test' | 'razorpay_live' | 'cod';
   isTestMode: boolean;
   amountPaise: number;
   currency: 'INR';
@@ -476,7 +548,7 @@ export interface PaymentRecord {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   razorpaySignatureVerified?: boolean;
-  paymentSubMethod?: string; // upi, card, netbanking, cod
+  paymentSubMethod?: string;
   failureReason?: string;
   createdAt: string;
   updatedAt: string;

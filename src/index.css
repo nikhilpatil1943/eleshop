@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  /* Dynamic Storefront Theme Tokens (overridden at runtime from BusinessConfig) */
-  --sc-primary: #1E3A8A;
-  --sc-secondary: #0F172A;
-  --sc-accent: #0284C7;
-  --sc-bg: #F8FAFC;
+  /* Classy Midnight Sapphire Storefront Tokens (dynamically overridden from BusinessConfig) */
+  --sc-primary: #102A43;
+  --sc-secondary: #0B1F33;
+  --sc-accent: #246BCE;
+  --sc-bg: #F6F8FB;
   --sc-surface: #FFFFFF;
-  --sc-text: #0F172A;
-  --sc-text-muted: #475569;
-  --sc-btn-bg: #1E3A8A;
+  --sc-text: #102A43;
+  --sc-text-muted: #5B6E82;
+  --sc-btn-bg: #1B4F9C;
   --sc-btn-text: #FFFFFF;
-  --sc-border: #E2E8F0;
+  --sc-border: #DCE4EE;
+  --sc-gold: #D97706;
   --sc-radius: 0.5rem;
   --sc-radius-lg: 0.75rem;
 
@@ -20,20 +21,28 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+html,
 body {
   font-family: var(--font-body);
   background-color: var(--sc-bg);
   color: var(--sc-text);
   margin: 0;
   min-height: 100vh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4, .font-display {
+h1,
+h2,
+h3,
+h4,
+.font-display {
   font-family: var(--font-display);
   text-wrap: balance;
 }
 
-.font-mono, .tabular-nums {
+.font-mono,
+.tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
@@ -60,11 +69,13 @@ h1, h2, h3, h4, .font-display {
   background-color: var(--sc-btn-bg);
   color: var(--sc-btn-text);
   border-radius: var(--sc-radius);
-  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sc-btn-primary:hover:not(:disabled) {
-  opacity: 0.92;
+  opacity: 0.93;
 }
 
 .sc-btn-primary:active:not(:disabled) {
@@ -75,6 +86,10 @@ h1, h2, h3, h4, .font-display {
   color: var(--sc-primary);
 }
 
+.sc-text-accent {
+  color: var(--sc-accent);
+}
+
 .sc-text-muted {
   color: var(--sc-text-muted);
 }
@@ -83,8 +98,18 @@ h1, h2, h3, h4, .font-display {
   border-color: var(--sc-border);
 }
 
+/* Mobile-first touch comfort */
+@media (max-width: 767px) {
+  .sc-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

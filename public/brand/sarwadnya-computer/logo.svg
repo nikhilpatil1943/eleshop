@@ -1,23 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" width="280" height="56" role="img" aria-labelledby="sc-logo-title sc-logo-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 286 56" width="286" height="56" role="img" aria-labelledby="sc-logo-title sc-logo-desc">
   <title id="sc-logo-title">Sarwadnya Computer</title>
-  <desc id="sc-logo-desc">Original starter vector logo for Sarwadnya Computer featuring a precision monitor and circuit mark paired with wordmark.</desc>
-  <!-- Geometric Monitor & Circuit Mark -->
+  <desc id="sc-logo-desc">Original minimalist vector logo for Sarwadnya Computer featuring a precision sapphire geometric monogram inside an architectural frame paired with a refined wordmark.</desc>
+  <!-- Precision Sapphire Architectural Mark -->
   <g transform="translate(4, 6)">
-    <rect x="0" y="0" width="44" height="34" rx="7" fill="#1E3A8A"/>
-    <rect x="4" y="4" width="36" height="24" rx="4" fill="#FFFFFF"/>
-    <!-- Precision geometric S-circuit motif inside screen -->
-    <path d="M12 12 H24 L20 16 H32" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M12 21 H22 L26 17" stroke="#1E3A8A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <circle cx="12" cy="12" r="2.2" fill="#1E3A8A"/>
-    <circle cx="32" cy="16" r="2.2" fill="#0284C7"/>
-    <circle cx="12" cy="21" r="2.2" fill="#0284C7"/>
-    <!-- Stand base -->
-    <path d="M18 34 L16 41 H28 L26 34 Z" fill="#1E3A8A"/>
-    <rect x="11" y="40" width="22" height="3.2" rx="1.6" fill="#0284C7"/>
+    <rect x="0" y="0" width="44" height="44" rx="10" fill="#102A43"/>
+    <rect x="4" y="4" width="36" height="36" rx="7" fill="none" stroke="#246BCE" stroke-opacity="0.45" stroke-width="1.2"/>
+    <!-- Precision geometric S-processor trace -->
+    <path d="M14 14 H30 V20 H18 V24 H30 V30 H14" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="14" cy="14" r="2.3" fill="#60A5FA"/>
+    <circle cx="30" cy="30" r="2.3" fill="#F59E0B"/>
   </g>
-  <!-- Clean Wordmark -->
+  <!-- Clean Editorial Wordmark -->
   <g transform="translate(60, 0)">
-    <text x="0" y="29" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4" fill="#0F172A">SARWADNYA</text>
-    <text x="1" y="46" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="#1E3A8A">COMPUTER</text>
+    <text x="0" y="29" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="21.5" font-weight="800" letter-spacing="-0.4" fill="#102A43">SARWADNYA</text>
+    <text x="1" y="45" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="700" letter-spacing="3.6" fill="#246BCE">COMPUTER</text>
   </g>
 </svg>

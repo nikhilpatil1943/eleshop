@@ -15,7 +15,7 @@ const router = Router();
 
 router.get(
   '/balances',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'order_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager', 'order_manager', 'staff'),
   async (req, res, next) => {
     try {
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
@@ -58,7 +58,7 @@ router.get(
 
 router.post(
   '/adjust',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager', 'staff'),
   validateBody(stockAdjustSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -87,7 +87,7 @@ const thresholdSchema = z.object({
 
 router.patch(
   '/threshold',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager'),
   validateBody(thresholdSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -116,7 +116,7 @@ router.patch(
 
 router.get(
   '/transactions',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'order_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager', 'order_manager', 'staff'),
   async (req, res, next) => {
     try {
       const sku = typeof req.query.sku === 'string' ? req.query.sku.trim().toLowerCase() : '';
@@ -136,7 +136,7 @@ router.get(
 
 router.get(
   '/reservations',
-  requireRole('super_admin', 'owner', 'admin', 'order_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'inventory_manager', 'order_manager', 'staff'),
   async (_req, res, next) => {
     try {
       const reservations = await storeRepo.mutate((state) => {

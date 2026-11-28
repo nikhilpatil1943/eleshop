@@ -1,0 +1,146 @@
+FINAL REFINEMENT PROMPT — SARWADNYA COMPUTER + REUSABLE RETAIL PLATFORM
+
+Act as a senior product architect, full-stack engineer, UI/UX designer, database engineer and QA lead. You are working on my EXISTING application. This is a final refinement and completion pass, NOT permission to discard the project and rebuild it from scratch.
+
+## 1. BUSINESS GOAL AND WORKING RULES
+I will pitch this configurable catalogue and e-commerce platform to multiple computer/electronics retailers. The existing implementation and its features are a good starting point. Preserve working functionality and data. Make the product easier to configure for each new client, improve the design substantially, prioritize mobile usability and make local Windows operation simple.
+
+Before coding, inspect the entire repository: routes, components, database models, APIs, authentication, environment variables, configuration, current UI and existing tests. Identify what really works, what is incomplete and what is broken. Provide a short audit and implementation plan, then continue with the actual work; do not stop at a plan. Reuse the existing framework and architecture unless there is a compelling technical reason to change. Avoid regressions, unnecessary rewrites and needless dependencies. Do not claim a feature works merely because its screen exists. Every important button and form must call a real API, validate, persist data and show useful loading/success/error states. Do not create fake functionality.
+
+Add meaningful comments to backend code, especially services, business rules, integrations, data handling and non-obvious logic. Keep files focused and code readable. Avoid comments that simply repeat what a line already says.
+
+## 2. RESEARCH THE CORRECT SARWADNYA COMPUTER
+Research the exact client business, Sarwadnya Computer in Chalisgaon, Maharashtra, using current public sources: Google Maps/business listings, official website, Instagram, Facebook and other profiles. Verify that every profile belongs to this exact Chalisgaon business. Do not confuse it with similarly named businesses in other cities or unrelated websites.
+
+A preliminary matching listing appears as “Sarvadnya Computer Sales And Service” at Kamaldip Plaza, Dhule Road, near DySP Bungalow, JJ Anna Nagar, Chalisgaon, Maharashtra 424101. Treat this as a candidate match only, not confirmed business information. Cross-check its identity and details before using them.
+
+Research the business's exact public name/spelling, address, map location, contact details, opening hours, official website/social profiles, actual services/product categories and existing brand identity. Prefer business-owned sources; use third-party listings only as supporting evidence. Create `docs/client-research.md` containing source URLs, research date, findings and a confidence label for every fact: CONFIRMED, LIKELY or UNVERIFIED. Explain conflicting information. Use only well-supported facts in the public storefront. Keep uncertain fields blank or mark them “Needs client confirmation” in the admin UI. Never invent a phone number, email, address, opening time, product, price, review, warranty or business claim. Do not copy another retailer's logo, website, photography or content.
+
+## 3. REUSABLE BUSINESS CONFIGURATION: JSON + UI
+The same codebase must be reusable for different shops. Each client will have a separate deployment and database; this is not a multi-tenant SaaS application. Do not hardcode client-specific details in reusable components.
+
+I need two complete ways to configure a client:
+A. A friendly Super Admin UI at `/admin`.
+B. A JSON file in a configurable folder so I can edit it manually or ask an AI agent to update it.
+
+Use environment settings such as:
+`BUSINESS_CONFIG_DIR=./config/businesses`
+`BUSINESS_CONFIG_ID=sarwadnya-computer`
+
+The selected file should be `./config/businesses/sarwadnya-computer.json`. Keep configuration files outside public/static folders. Validate paths and prevent path traversal. Never expose private configuration files or secrets via browser APIs.
+
+The JSON schema and UI must cover all business-specific fields, including business/display name and spelling, tagline, description, logo/compact logo/favicon, theme colours, fonts/design tokens, phone/email/address/map link/business hours, WhatsApp and social links, currency/locale/tax display, policies, navigation/header/footer, homepage sections and ordering, static pages, categories/subcategories/brands, product-form templates, banners, promotions, SEO defaults, enabled modules, display preferences and shipping/payment settings. Do not put passwords, API keys, webhook secrets or database credentials in JSON.
+
+Define and document configuration precedence:
+1. Safe application defaults.
+2. Selected business JSON file.
+3. Saved Super Admin UI overrides in MongoDB, which take priority over the JSON baseline.
+4. Runtime secrets/deployment values from `.env`; never expose or export these into public JSON.
+
+All normal configuration must be editable from the UI; I must not need to edit JSON for everyday changes. UI changes must save persistently and update the storefront. Provide JSON export so I can take the latest UI configuration and save/download it. Provide JSON import with schema validation, preview/diff, explicit merge or replace, backup of the previous configuration and confirmation. Include a safe reload-JSON action. Do not silently overwrite newer UI changes with an older file. Track config version and last-updated information.
+
+Create a root-level file named `configuration.md` (use this exact lowercase filename) for humans and AI agents. Explain every configurable field, JSON schema and complete example, folder layout, `.env` variables, precedence, UI editing, JSON import/export, onboarding a new shop, branding/logo/theme/content/categories/product templates, validation, backup/restore and troubleshooting. It should be good enough that I can give this Markdown file plus a client's JSON to an AI agent and ask it to configure that shop safely.
+
+## 4. EASY LOCAL RUN + OPTIONAL ENVIRONMENT VARIABLES
+The entire app must run easily on my Windows desktop, without Docker or cloud hosting being required just to demonstrate it. Provide a simple root-level workflow such as `npm install` and `npm run dev`, plus clear Windows setup instructions. MongoDB Atlas remains the database and `MONGODB_URI` is REQUIRED. Do not bypass MongoDB. If it is missing/invalid, show a clear, actionable startup error.
+
+Do not force me to fill every optional integration field to start the application. Detect each integration independently. An integration may work only when its own required environment variables are present/valid AND its feature is enabled. If credentials are absent, the core app must still run; mark only that integration “Not configured”, and hide/disable only the dependent functionality. Show which variables are missing and how to configure them. No broken buttons and no false “connected” state.
+
+Add one explicit switch:
+`BYPASS_OPTIONAL_ENV_CHECKS=true`
+
+Its exact behaviour:
+- `true`: bypass startup validation for OPTIONAL third-party integration credentials only. Missing credentials leave that integration unavailable/disabled.
+- `false`: validate credentials for integrations explicitly enabled in configuration and show a clear configuration error if they are missing.
+- It must NEVER bypass MongoDB, login, authorization, core validation, security, permissions or business logic.
+- It must NOT fake a payment, shipment, notification or other success.
+
+Mocks are separate and must be OFF by default, for example `MOCK_INTEGRATIONS_ENABLED=false`. Only use simulated providers when explicitly enabled for development, clearly label them as mock, and never use them as production success.
+
+Document and classify variables. Examples include `MONGODB_URI` (required), `ADMIN_USERNAME` and `ADMIN_PASSWORD` (initial Super Admin), `BUSINESS_CONFIG_DIR`, `BUSINESS_CONFIG_ID`, Razorpay (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), Shiprocket (`SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`), Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) and Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, if required by the chosen flow). Reuse existing project variable names where possible and update `.env.example`. Razorpay keys must not be needed for images; Cloudinary keys must not be needed for product browsing; Shiprocket credentials must not be needed for inventory management.
+
+Product image upload MUST work locally even when Cloudinary is not configured. Use a storage adapter: local filesystem storage in development and Cloudinary/object storage when configured. Store file metadata in MongoDB, not file binaries. Make the provider swappable. Protect upload type/size and file paths. Keep local uploads out of Git and document backup/migration before production.
+
+## 5. AUTHENTICATION AND ROUTE SEPARATION
+Keep the public customer storefront at `/` and customer routes. Put the Shop Portal at `/shop` and Super Admin portal at `/admin`.
+
+Do NOT display “Shop Portal”, “Admin”, staff login or management links anywhere on the customer website—not in the header, footer, navigation, mobile menu, homepage or public account screens. These portals are accessed directly through their routes. Protect them with authentication, role checks and `noindex`; hiding links is not security.
+
+On first initialization, create the bootstrap Super Admin using `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` (and `ADMIN_EMAIL` if necessary). Hash the password securely before storing it in MongoDB. Create this account only if it does not already exist; do not reset it on every restart. No hardcoded/default password. Explain secure password rotation/reset.
+
+All subsequent users and password hashes must be stored in MongoDB. Authorized Super Admin/Shop Owner/Admin users must be able to create, edit, deactivate/reactivate and manage shop staff in the UI. Include roles such as Owner, Shop Admin, Product Manager, Inventory Manager, Order Manager and Content Manager, with proper permissions. Support temporary passwords, force password change after an admin-issued temporary password and secure password reset. Never return passwords or password hashes from APIs. Audit user and permission changes.
+
+Normal username/email and password login must be enabled. Google Sign-In is an optional additional method: keep it OFF by default, make it configurable in admin settings and show it only when enabled and correctly configured. Normal login must work without Google credentials. Verify Google tokens on the backend.
+
+## 6. MODERN VISUAL REDESIGN — MOBILE IS A PRIORITY
+The previous design is not good enough. Redesign/refine it carefully. I want modern, premium, polished electronics retail—not a generic AI template, not dated, and not over-decorated. Mobile responsiveness is a key requirement. Design the customer storefront mobile-first; make Shop and Super Admin fully usable on mobile/tablet as well as desktop. Do not merely shrink desktop pages. Test real small-screen widths: no horizontal overflow, clipped controls, tiny touch targets, cramped filters or unreadable tables. Convert dense tables into responsive cards/appropriate mobile views.
+
+Start with a coordinated blue-led palette, but make every colour configurable. Suggested starting palette: navy `#102A43`, primary blue `#246BCE`, interactive blue `#3182F6`, pale blue `#EFF6FF`, white `#FFFFFF`, dark text `#172B4D`, muted text `#64748B`, with a restrained optional warm accent `#F59E0B`. You may refine it if you can create a more cohesive design. Maintain accessible contrast and consistent colour use; avoid random gradients, excessive shadows, clutter and unnecessary animation.
+
+Add a prominent “Appearance & Theme” option in the Super Admin sidebar. Include theme presets; primary/secondary/accent/background/surface/text colour pickers; editable HEX values; typography choices where practical; live preview of buttons, links, cards, nav, product cards and banners; light/dark options only if properly implemented; save, publish, preview and reset controls. Use centralized design tokens/CSS variables so theme changes apply consistently without editing components. Give Sarwadnya a polished default blue theme while keeping reusable components brand-neutral.
+
+Improve layout hierarchy, typography, spacing, header/navigation, product cards, search/filter, product details, checkout, dashboards, tables, forms and loading/empty/error states. Use subtle useful interactions and respect reduced-motion preferences and accessibility.
+
+## 7. CATALOGUE, PRODUCT LIFECYCLE AND INVENTORY
+Review the full product workflow so ordinary shop staff can operate it without code changes. Support products, variants and category-specific dynamic forms—not just laptops. Include SKU, barcode where applicable, name/slug, brand, categories/subcategories, description, highlights, technical specifications, warranty, tags, SEO, MRP/selling/promotional price and tax settings. Add category templates with configurable fields and validation. Include safe bulk CSV import/export and bulk editing, with duplicate SKU detection and downloadable row-level error reports.
+
+Every product needs create, view, edit, duplicate, draft, publish, unpublish, archive, restore and safe permanent-delete workflows. These are distinct states/actions:
+- Unpublish: remove from public listings/search but preserve product and orders.
+- Archive: remove from active catalogue management/default listings while retaining all historical references; allow restore.
+- Permanent delete: prevent it or safely archive when orders, invoices, stock movements or dependencies exist.
+- Out of stock: separate inventory state, not product deletion or archiving. Visibility of out-of-stock items should be configurable; show an accurate label and disable buying unless backorders are enabled.
+
+Inventory must include available, reserved and sellable quantities; in-stock/low-stock/out-of-stock states; configurable low-stock thresholds; restocking; manual adjustment; stock counts/corrections; damage/loss/write-off; return-to-stock; stock movement ledger with date, delta, reason, reference and user; low-stock alerts; filters; bulk stock updates; and role restrictions. Prevent overselling using atomic/transaction-safe checks and checkout reservations. Release reservations on failure, timeout and cancellation. Define and test stock effects for confirmed orders, cancellation, returns, exchanges and refunds. Never permit negative stock unless an explicit backorder policy allows it.
+
+Product images must be manageable in the Shop Portal: upload multiple photos on desktop/mobile, preview, set/reorder cover images, drag-and-drop or accessible reordering, edit alt text/captions, replace/delete individual images, variant-specific images, zoom, optimized thumbnails and lazy loading. Show upload progress and useful errors. Support media management for categories, brands, banners and galleries where applicable. All actions must use real APIs and persistent storage.
+
+## 8. SHOP PORTAL AND SUPER ADMIN
+Make `/shop` a practical daily operations dashboard with navigation for products/variants, categories/brands, inventory/movements, media, orders/payments/fulfilment/cancellations/returns/refunds, customers/enquiries, promotions/coupons, homepage content/banners, users/roles, reports and integrations. Include search, filters, sorting, pagination, confirmations, safe restore/undo where appropriate, loading/error/empty states, notifications and audit history. Restrict costs/profit/sensitive metrics to authorized roles. Keep desktop efficient and mobile usable.
+
+The `/admin` Super Admin portal must let me edit all client configuration fields through the UI; manage brand/logo/name/tagline/theme/contact/social/policies/homepage/navigation/categories/templates; select and import/export JSON; manage configuration versions/backups; control platform-level feature availability and shop-level activation; manage integrations and their status; manage bootstrap/shop users and roles; and review audit logs.
+
+For every optional module, distinguish whether it exists in code, is allowed by the platform, is enabled for the shop, and has the required integration credentials. Only expose it when every applicable condition is satisfied. Enforce this in backend APIs as well as frontend navigation. Preserve stored data when a feature is disabled.
+
+## 9. INTEGRATIONS AND OPTIONAL FEATURES
+Keep existing working features. Review optional wishlist, comparison, PC Builder, repair booking, refurbished items, quotations, warranty, loyalty/referrals, reviews, notify-me, advanced marketing, Google login, payment, shipping and notifications.
+
+Razorpay must work only when its required keys are present, the feature is enabled and webhook verification is configured. Never trust frontend payment success. Without a gateway, hide/disable online payment and show only configured alternatives such as COD/manual payment. Shiprocket/live tracking must work only when credentials are present; otherwise provide an honest manual fulfilment workflow, not fake tracking. Google login stays disabled by default. Email/SMS/WhatsApp must not be claimed as sent unless provider delivery is confirmed. Respect customer consent for marketing.
+
+## 10. ORIGINAL SARWADNYA LOGO
+Create a simple, professional, original logo proposal for Sarwadnya Computer that fits a modern computer/electronics retailer. Do not copy an existing logo or competitor. Deliver actual SVG files: (1) full horizontal logo with wordmark, (2) compact symbol/mark, and (3) square favicon/app icon. Use the selected blue theme, clean shapes and legible typography. Test rendering at small and large sizes and add accessible descriptions. Integrate them into storefront/admin/login. The Super Admin UI must allow logo upload/replacement. Keep the logo editable and replaceable, not hardcoded into reusable components.
+
+## 11. CUSTOMER STOREFRONT
+Keep customer pages focused on shopping. Do not expose `/shop` or `/admin` names/links anywhere in public UI. Preserve working product discovery, categories, search, filters, product details, cart, checkout, account, order history and enquiries. Make mobile the priority. Add-to-cart, quantity changes, pricing, stock checks, checkout validation and order creation must be real backend flows.
+
+## 12. DATABASE, SECURITY AND CODE QUALITY
+Keep MongoDB as primary DB and preserve existing data. Use safe migrations if schemas need changes. Validate important inputs on the backend. Use precise money representation (integer paise for INR or a safe decimal type), proper indexes, pagination and transaction-safe operations where needed.
+
+Implement secure password hashing/sessions/cookies, RBAC on protected APIs, rate limits, secure headers, validation/sanitization, CSRF protection where relevant, safe file upload restrictions, payment webhook signature checks/idempotency, secrets only in `.env`/secret storage and audit logs. Never expose secrets or private JSON to the browser.
+
+Keep clear separation of routes/controllers, services/business logic, repositories/data access, models, validators, middleware and integrations. Avoid giant files, duplicated logic, hardcoded products/business data, UI-only functionality, unused dependencies and silent error handling.
+
+## 13. TESTING AND ACCEPTANCE
+Run the app and test real workflows; a successful build or homepage is not enough. Verify at least:
+1. Local startup with `MONGODB_URI`, bootstrap admin credentials and business JSON configured while optional integration variables are empty.
+2. Missing MongoDB gives a clear error; missing optional keys do not crash core functionality.
+3. The bypass flag affects only optional integration environment validation.
+4. Bootstrap admin is created once, securely hashed and not reset on restart.
+5. Admin can create shop users, assign roles, deactivate users and issue/reset temporary passwords.
+6. `/admin`, `/shop` and public routes are separated and protected; no admin/shop links appear in customer UI.
+7. JSON loads from the configured folder/ID; UI changes persist; export works; import validates, previews, merges/replaces and backs up.
+8. Theme changes apply consistently on desktop and mobile.
+9. Product create/edit/duplicate/publish/unpublish/archive/restore/safe-delete work.
+10. Local product image upload, preview, reorder, cover, replace and delete work without Cloudinary.
+11. Restock, adjustments, low/out-of-stock, reservations, checkout, cancellation and returns work correctly.
+12. Role restrictions and feature flags are enforced by APIs.
+13. Integrations remain unavailable until their own credentials and feature settings are valid.
+14. No fake payment, shipment, notification or upload success is shown.
+15. Main flows work at phone/tablet/desktop sizes without horizontal overflow.
+16. No broken buttons, missing images/routes, console errors or unhandled backend errors.
+
+Add/update unit, integration and end-to-end tests. Fix failures. For anything that cannot be tested without third-party credentials, say exactly what remains unverified.
+
+## 14. FINAL DELIVERABLES
+Deliver the updated working source code while preserving existing good features; modern mobile-first storefront; functional `/shop` and `/admin`; Sarwadnya JSON configuration; the three SVG logo assets; root `configuration.md`; `docs/client-research.md`; `.env.example` classifying required and optional variables; Windows local-run instructions; database/bootstrap/seed guidance; tests and a concise report of completed work, limitations and client details requiring confirmation.
+
+FINAL INSTRUCTION: Treat this as the final quality pass on the existing application. Inspect first, protect working features, research the correct Chalisgaon business, then implement and verify the improvements. Prioritize reliable local operation, real catalogue/inventory workflows, easy dual-mode configuration, secure user management and excellent mobile usability. Do not stop at mockups or a plan. Build, run and test the actual application.

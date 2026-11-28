@@ -170,7 +170,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 }) => {
   const { items, clearCart, showToast } = useCart();
   const { user } = useAuth();
-  const { config } = useConfig();
+  const { config, capabilities } = useConfig();
 
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -188,7 +188,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     pincode: user?.addresses?.[0]?.pincode || '424101',
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay_test');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    capabilities.onlinePaymentAvailable ? 'razorpay_test' : 'cod'
+  );
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
@@ -560,32 +562,42 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <section className="sc-surface border p-6 space-y-4">
             <h2 className="text-base font-display font-bold">2. Payment Method</h2>
             <div className="space-y-3">
-              <label
-                className={`flex items-start gap-3 p-4 border rounded-lg cursor-pointer ${
-                  paymentMethod === 'razorpay_test' ? 'border-2 bg-slate-50/70' : 'sc-border'
-                }`}
-                style={paymentMethod === 'razorpay_test' ? { borderColor: 'var(--sc-primary)' } : undefined}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === 'razorpay_test'}
-                  onChange={() => setPaymentMethod('razorpay_test')}
-                  className="mt-1"
-                />
-                <div className="space-y-1">
-                  <div className="text-sm font-semibold flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 sc-text-primary" />
-                    Razorpay Test Mode (UPI, Cards, Netbanking)
+              {capabilities.onlinePaymentAvailable ? (
+                <label
+                  className={`flex items-start gap-3 p-4 border rounded-lg cursor-pointer ${
+                    paymentMethod === 'razorpay_test' ? 'border-2 bg-slate-50/70' : 'sc-border'
+                  }`}
+                  style={paymentMethod === 'razorpay_test' ? { borderColor: 'var(--sc-primary)' } : undefined}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === 'razorpay_test'}
+                    onChange={() => setPaymentMethod('razorpay_test')}
+                    className="mt-1"
+                  />
+                  <div className="space-y-1">
+                    <div className="text-sm font-semibold flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 sc-text-primary" />
+                      {capabilities.onlinePaymentIsMock
+                        ? 'Razorpay Development Test Simulator (UPI, Cards, Netbanking)'
+                        : 'Razorpay Online Payment (UPI, Cards, Netbanking)'}
+                    </div>
+                    <p className="text-xs sc-text-muted">
+                      {capabilities.onlinePaymentIsMock
+                        ? 'Explicit development simulator enabled via MOCK_INTEGRATIONS_ENABLED=true with backend HMAC-SHA256 verification. No real charges are made.'
+                        : 'Verified online payment processed via Razorpay with backend HMAC-SHA256 signature verification.'}
+                    </p>
                   </div>
-                  <p className="text-xs sc-text-muted">
-                    Explicit development test checkout with backend HMAC-SHA256 signature verification.
-                    No real charges are made.
-                  </p>
+                </label>
+              ) : (
+                <div className="p-3.5 rounded-lg bg-slate-50 border sc-border text-xs sc-text-muted">
+                  Online card/UPI checkout is not configured for this store yet. Cash on Delivery is
+                  available below for confirmed branch fulfilment.
                 </div>
-              </label>
+              )}
 
-              {config?.integrations.codEnabled && (
+              {capabilities.codEnabled && (
                 <label
                   className={`flex items-start gap-3 p-4 border rounded-lg cursor-pointer ${
                     paymentMethod === 'cod' ? 'border-2 bg-slate-50/70' : 'sc-border'

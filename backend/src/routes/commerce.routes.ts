@@ -266,6 +266,17 @@ router.post(
   }
 );
 
+router.post('/webhooks/razorpay', async (req, res, next) => {
+  try {
+    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    const signature = req.headers['x-razorpay-signature'] as string | undefined;
+    const result = await orderService.handleRazorpayWebhook(rawBody, signature);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Admin Orders
 router.get(
   '/admin/orders',
@@ -482,7 +493,7 @@ router.get('/modules/pc-builder/components', requireFeatureEnabled('pcBuilder'),
 
 router.get(
   '/admin/dashboard',
-  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'order_manager', 'staff'),
+  requireRole('super_admin', 'owner', 'admin', 'product_manager', 'inventory_manager', 'order_manager', 'content_manager', 'staff'),
   async (_req, res, next) => {
     try {
       const data = await configService.getDashboardAnalytics();
